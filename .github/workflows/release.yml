@@ -1,0 +1,196 @@
+# .github/workflows/release.yml
+# Builds the Cowork .plugin file and publishes it as a GitHub Release.
+#
+# Trigger: push a version tag like v0.1.0, v0.2.0, etc.
+#   git tag v0.1.0
+#   git push origin v0.1.0
+#
+# What it does:
+#   1. Runs the full validation suite (same as CI)
+#   2. Builds the Cowork .plugin zip with transforms applied
+#   3. Creates a GitHub Release with the .plugin file attached
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate Plugin
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run validation suite
+        run: node tests/validate-plugin.mjs
+
+  release:
+    name: Build & Release
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Extract version from tag
+        id: version
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Build Cowork .plugin
+        run: |
+          set -euo pipefail
+
+          PLUGIN_NAME="praman-sap-testing"
+          STAGING_DIR="$(mktemp -d)"
+          DIST_DIR="$GITHUB_WORKSPACE/dist"
+          mkdir -p "$DIST_DIR"
+
+          # Copy source to staging, excluding dev-only files
+          rsync -a \
+            --exclude='.git' \
+            --exclude='.gitignore' \
+            --exclude='.DS_Store' \
+            --exclude='CLAUDE.md' \
+            --exclude='docs/' \
+            --exclude='tests/' \
+            --exclude='scripts/' \
+            --exclude='dist/' \
+            --exclude='.github/' \
+            ./ "$STAGING_DIR/"
+
+          # Remove empty .mcp.json
+          if [ -f "$STAGING_DIR/.mcp.json" ]; then
+            python3 -c "
+          import json, sys
+          with open('$STAGING_DIR/.mcp.json') as f:
+              data = json.load(f)
+          sys.exit(0 if not data.get('mcpServers', {}) else 1)
+          " && rm "$STAGING_DIR/.mcp.json" && echo "Removed empty .mcp.json" || echo "Kept .mcp.json"
+          fi
+
+          # Patch plugin.json with tag version and remove author email
+          python3 -c "
+          import json
+          path = '$STAGING_DIR/.claude-plugin/plugin.json'
+          with open(path, 'r') as f:
+              data = json.load(f)
+          data['version'] = '${{ steps.version.outputs.version }}'
+          if isinstance(data.get('author'), dict):
+              data['author'].pop('email', None)
+          with open(path, 'w') as f:
+              json.dump(data, f, indent=2)
+              f.write('\n')
+          "
+
+          echo "Patched plugin.json:"
+          cat "$STAGING_DIR/.claude-plugin/plugin.json"
+
+          # Create .plugin zip
+          cd "$STAGING_DIR"
+          zip -r "$DIST_DIR/$PLUGIN_NAME.plugin" . -x '*.DS_Store'
+
+          echo ""
+          echo "Built: $DIST_DIR/$PLUGIN_NAME.plugin"
+          ls -lh "$DIST_DIR/$PLUGIN_NAME.plugin"
+
+      - name: Verify .plugin contents
+        run: |
+          echo "=== Package contents ==="
+          unzip -l dist/praman-sap-testing.plugin
+
+          echo ""
+          echo "=== Cowork checks ==="
+          FAIL=0
+          if unzip -l dist/praman-sap-testing.plugin | grep -q 'CLAUDE.md'; then
+            echo "FAIL: CLAUDE.md should not be in the package"
+            FAIL=1
+          else
+            echo "PASS: No CLAUDE.md"
+          fi
+
+          if unzip -l dist/praman-sap-testing.plugin | grep -q ' docs/'; then
+            echo "FAIL: docs/ should not be in the package"
+            FAIL=1
+          else
+            echo "PASS: No docs/"
+          fi
+
+          if unzip -l dist/praman-sap-testing.plugin | grep -q 'CONNECTORS.md'; then
+            echo "PASS: CONNECTORS.md present"
+          else
+            echo "FAIL: CONNECTORS.md missing"
+            FAIL=1
+          fi
+
+          if unzip -l dist/praman-sap-testing.plugin | grep -q 'plugin.json'; then
+            echo "PASS: plugin.json present"
+          else
+            echo "FAIL: plugin.json missing"
+            FAIL=1
+          fi
+
+          # Verify version in plugin.json matches tag
+          VERSION=$(unzip -p dist/praman-sap-testing.plugin .claude-plugin/plugin.json | python3 -c "import json,sys; print(json.load(sys.stdin)['version'])")
+          EXPECTED="${GITHUB_REF_NAME#v}"
+          if [ "$VERSION" = "$EXPECTED" ]; then
+            echo "PASS: Version $VERSION matches tag"
+          else
+            echo "FAIL: Version $VERSION does not match tag $EXPECTED"
+            FAIL=1
+          fi
+
+          exit $FAIL
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Praman SAP Testing v${{ steps.version.outputs.version }}"
+          body: |
+            ## Praman SAP Testing Plugin v${{ steps.version.outputs.version }}
+
+            Agent-first SAP UI5 and Fiori test automation with Playwright.
+
+            ### Installation
+
+            **Cowork (Desktop App)**
+            1. Download `praman-sap-testing.plugin` below
+            2. In Claude Desktop → Settings → Plugins → Install from file
+            3. Select the downloaded `.plugin` file
+
+            **Claude Code (CLI)**
+            ```bash
+            claude install-plugin https://github.com/${{ github.repository }}
+            ```
+
+            ### What's Included
+
+            - **4 commands**: `/praman-plan`, `/praman-generate`, `/praman-heal`, `/praman-coverage`
+            - **5 agents**: sap-explorer, sap-architect, test-generator, test-healer, code-reviewer
+            - **8 skills**: CLI syntax, verification, UI5 controls, Fiori Elements, OData, auth, navigation, bridge injection
+
+            ### Prerequisites
+
+            - SAP Cloud system access (BTP or on-prem with HTTPS)
+            - Environment variables: `SAP_CLOUD_BASE_URL`, `SAP_CLOUD_USERNAME`, `SAP_CLOUD_PASSWORD`
+            - `@anthropic-ai/claude-code` (for Claude Code) or Claude Desktop (for Cowork)
+          files: |
+            dist/praman-sap-testing.plugin
+          draft: false
+          prerelease: ${{ contains(steps.version.outputs.version, 'alpha') || contains(steps.version.outputs.version, 'beta') || contains(steps.version.outputs.version, 'rc') }}

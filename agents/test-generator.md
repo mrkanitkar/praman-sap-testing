@@ -332,11 +332,77 @@ const rows = await ui5.table({ id: IDS.mainTable }).getRows();
 expect(rows.length).toBeGreaterThan(0);
 ```
 
-### Step 6: Self-Verification
+### Step 6: MANDATORY Post-Generation Quality Gate (Auto-Fix Loop)
 
-After generating each file, verify against ALL 7 mandatory rules and the 19 forbidden patterns:
+**This step is NON-NEGOTIABLE. You MUST run this AFTER writing every file. Do NOT present the file to the user until this gate passes.**
 
-## Forbidden Patterns (19 Patterns — Zero Tolerance)
+After writing the generated `.spec.ts` file, run this automated verification and auto-fix loop:
+
+#### 6a: Read Back the Written File
+
+Re-read the file you just wrote using the Read tool. Do NOT rely on your memory of what you generated — the written file is the source of truth.
+
+#### 6b: Run Forbidden Pattern Scan
+
+Use Grep on the written file for EACH of these 19 patterns:
+
+| # | Grep Pattern | Violation | Auto-Fix |
+|---|-------------|-----------|----------|
+| 1 | `import.*from ['"]@playwright/test['"]` | Wrong import | Replace with `'playwright-praman'` |
+| 2 | `page\.click\(` | Direct page click | Replace with `ui5.press({ id: IDS.xxx })` |
+| 3 | `page\.fill\(` | Direct page fill | Replace with `ui5.fill({ id: IDS.xxx }, value)` |
+| 4 | `page\.type\(` | Direct page type | Replace with `ui5.fill({ id: IDS.xxx }, value)` |
+| 5 | `page\.locator\(.*__` | Generated ID | Replace with controlType+properties selector |
+| 6 | `page\.waitForTimeout\(` | Fixed wait (banned) | Replace with `await ui5.waitForUI5()` |
+| 7 | `page\.waitForSelector\(` | Non-UI5 wait | Replace with `await ui5.waitForUI5()` |
+| 8 | `sapAuth\.login\(` | Auth in test body | Remove — auth is in seed |
+| 9 | `test\.describe\.serial` | Serial describe | Restructure to single `test()` with `test.step()` |
+| 10 | `page\.\$\(` | Direct DOM query | Replace with `ui5.control()` |
+| 11 | `page\.evaluate\(.*getElementById` | DOM bypass | Replace with `ui5.control()` |
+| 12 | `page\.keyboard\.` | Direct keyboard | Replace with `ui5.press()` / `ui5.fill()` |
+| 13 | `page\.mouse\.` | Direct mouse | Replace with `ui5.press()` |
+| 14 | `setTimeout` | JS timeout | Replace with polling loop |
+| 15 | `searchOpenDialogs` missing in dialog | Dialog miss | Add `searchOpenDialogs: true` |
+| 16 | `require\(` | CJS import | Replace with ESM `import` |
+| 17 | `console\.log` | Debug logging | Remove or use `test.info().annotations` |
+| 18 | `: any` | Loose typing | Add proper type |
+| 19 | `ui5\.fill\(` without nearby `waitForUI5` | Timing gap | Add `await ui5.waitForUI5()` after |
+
+#### 6c: Run 7-Rule Compliance Check
+
+Verify each of the 7 mandatory rules:
+
+1. **Import check**: `grep 'from.*playwright-praman' {file}` — MUST match
+2. **Fixture usage**: Count `ui5.press|ui5.fill|ui5.control|ui5.select|ui5.table` vs `page.click|page.fill|page.type|page.locator` — UI5 interactions MUST use fixtures
+3. **Non-UI5 justification**: Every `page.click()` / `page.locator()` MUST have a comment above it explaining WHY it's not a UI5 control
+4. **No auth in body**: `grep 'sapAuth.login' {file}` — MUST NOT match
+5. **Input sequence**: Every `ui5.fill()` must be followed by `fireChange()` + `waitForUI5()` within 5 lines
+6. **Dialog context**: Any interaction after a VH/dialog open MUST include `searchOpenDialogs: true`
+7. **TSDoc header**: File MUST start with `/**` block containing `@description`, `@capability`, `@intent`, `@license`
+
+#### 6d: Auto-Fix Violations
+
+If ANY violations are found in 6b or 6c:
+
+1. **Fix each violation** using the Edit tool — apply the auto-fix from the table above.
+2. **Re-read the file** after all fixes.
+3. **Re-run the scan** (go back to 6b).
+4. **Maximum 3 iterations**. If violations persist after 3 passes, report remaining issues to the user.
+
+#### 6e: Generate Compliance Summary
+
+After the file passes all checks, append this annotation to the test:
+
+```typescript
+test.info().annotations.push({
+  type: 'praman-compliance',
+  description: 'Quality gate: 7/7 rules pass, 0/19 forbidden patterns, auto-fix iterations: {N}'
+});
+```
+
+**Only AFTER Step 6 passes with zero violations may you present the file to the user.**
+
+## Forbidden Patterns Reference (19 Patterns — Zero Tolerance)
 
 | # | Pattern | Violation | Fix |
 |---|---------|-----------|-----|
@@ -359,8 +425,6 @@ After generating each file, verify against ALL 7 mandatory rules and the 19 forb
 | 17 | `console\.log` | Debug logging | Remove or use test reporter |
 | 18 | `any` type assertion | Loose typing | Proper type |
 | 19 | Missing `waitForUI5()` after `fill()` | Timing gap | Add `waitForUI5()` |
-
-Scan the generated file for each pattern. If ANY are found, fix them before writing the file. Do not write a file that contains forbidden patterns.
 
 ## Output Conventions
 

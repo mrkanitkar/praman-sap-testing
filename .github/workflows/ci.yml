@@ -1,0 +1,78 @@
+# .github/workflows/ci.yml
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Plugin Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate plugin structure
+        run: node tests/validate-plugin.mjs
+      - name: Verify clean tree
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::Working tree is dirty — commit generated files"
+            git status --short
+            exit 1
+          fi
+
+  markdown-lint:
+    name: Markdown Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install markdownlint
+        run: npm install -g markdownlint-cli2
+      - name: Lint markdown files
+        run: |
+          markdownlint-cli2 \
+            "**/*.md" \
+            "#node_modules" \
+            "#dist"
+
+  security:
+    name: Security Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for secrets in files
+        run: |
+          # Fail if any common secret patterns are found in tracked files
+          if git grep -lE '(password|secret|token|api_key)\s*[:=]\s*["\047][^"\047]{8,}' -- ':!SECURITY.md' ':!CONTRIBUTING.md' ':!README.md' ':!docs/' ':!.github/'; then
+            echo "::error::Potential secrets found in tracked files"
+            exit 1
+          fi
+      - name: Check for credential files
+        run: |
+          # Fail if auth state or env files are tracked
+          for f in sap-auth.json .env .env.test .env.local; do
+            if git ls-files --error-unmatch "$f" 2>/dev/null; then
+              echo "::error::Credential file '$f' is tracked in git"
+              exit 1
+            fi
+          done
+          echo "No credential files tracked — OK"

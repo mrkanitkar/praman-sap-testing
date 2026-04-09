@@ -1,0 +1,79 @@
+name: Report regression
+description: Functionality that used to work and does not any more
+title: '[Regression]: '
+labels: ['bug', 'regression']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        # Please follow these steps first:
+  - type: markdown
+    attributes:
+      value: |
+        ## Make a minimal reproduction
+        To file the report, you will need a minimal (but complete) example and clear steps on how to reproduce the regression.
+        The simpler you can make it, the more likely we are to successfully verify and fix the regression.
+  - type: markdown
+    attributes:
+      value: |
+        > [!IMPORTANT]
+        > Regression reports without a minimal reproduction will be rejected.
+
+        ---
+  - type: input
+    id: goodVersion
+    attributes:
+      label: Last Good Version
+      description: |
+        Last version or commit of the plugin where the feature was working.
+      placeholder: ex. commit abc1234 or v1.0.0
+    validations:
+      required: true
+  - type: input
+    id: badVersion
+    attributes:
+      label: First Bad Version
+      description: |
+        First version or commit of the plugin where the feature was broken.
+      placeholder: ex. commit def5678 or v1.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Please provide a minimal reproduction and describe accurately how we can reproduce/verify the regression.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: A description of what you expect to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: Actual behavior
+      description: |
+        A clear and concise description of the unexpected behavior.
+        Please include any relevant output here, especially any error messages.
+    validations:
+      required: true
+  - type: textarea
+    id: envinfo
+    attributes:
+      label: Environment
+      description: |
+        Please provide your environment details.
+      placeholder: |
+        OS: macOS 15.3
+        Claude Code: latest
+        Node: 22.x
+        Playwright: 1.57.x
+        playwright-praman: 1.2.x
+        SAP UI5: 1.120.x (if applicable)
+      render: shell
+    validations:
+      required: true

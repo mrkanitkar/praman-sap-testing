@@ -1,0 +1,101 @@
+name: Bug Report
+description: Create a bug report to help us improve
+title: '[Bug]: '
+labels: ['bug', 'triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        # Please follow these steps first:
+  - type: markdown
+    attributes:
+      value: |
+        ## Troubleshoot
+        If the plugin is not behaving the way you expect, please check the [documentation](https://github.com/mrkanitkar/praman-sap-testing#readme) and search existing issues first.
+        Please make reasonable efforts to troubleshoot and rule out issues with your code, configuration, or SAP system setup.
+  - type: markdown
+    attributes:
+      value: |
+        ## Make a minimal reproduction
+        To file the report, you will need a minimal (but complete) example and clear steps on how to reproduce the bug.
+        The simpler you can make it, the more likely we are to successfully verify and fix the bug.
+  - type: markdown
+    attributes:
+      value: |
+        > [!IMPORTANT]
+        > Bug reports without a minimal reproduction will be rejected.
+
+        ---
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      description: Which plugin component is affected?
+      options:
+        - Agent (sap-explorer)
+        - Agent (sap-architect)
+        - Agent (test-generator)
+        - Agent (test-healer)
+        - Agent (code-reviewer)
+        - Command (/praman-plan)
+        - Command (/praman-generate)
+        - Command (/praman-heal)
+        - Command (/praman-coverage)
+        - Skill
+        - Hook
+        - Installation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Please describe accurately how we can reproduce/verify the bug.
+      placeholder: |
+        Example steps (replace with your own):
+        1. Install plugin: claude plugin add praman-sap-testing
+        2. Run: /praman-plan "My SAP App"
+        3. Agent fails with error...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: A description of what you expect to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: Actual behavior
+      description: |
+        A clear and concise description of the unexpected behavior.
+        Please include any relevant output here, especially any error messages.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Anything else that might be relevant
+    validations:
+      required: false
+  - type: textarea
+    id: envinfo
+    attributes:
+      label: Environment
+      description: |
+        Please provide your environment details.
+      placeholder: |
+        OS: macOS 15.3
+        Claude Code: latest
+        Node: 22.x
+        Playwright: 1.57.x
+        playwright-praman: 1.2.x
+        SAP UI5: 1.120.x (if applicable)
+        SAP System: S/4HANA Cloud / BTP / On-Premise
+      render: shell
+    validations:
+      required: true

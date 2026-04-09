@@ -1,14 +1,11 @@
 # .github/workflows/release.yml
-# Builds the Cowork .plugin file and publishes it as a GitHub Release.
+# Builds TWO distribution artifacts and publishes them as a GitHub Release:
+#   1. praman-sap-testing.plugin        — Cowork (Claude Desktop drag-and-drop)
+#   2. praman-sap-testing-claude-code.tar.gz — Claude Code (CLI plugin)
 #
 # Trigger: push a version tag like v0.1.0, v0.2.0, etc.
-#   git tag v0.1.0
-#   git push origin v0.1.0
-#
-# What it does:
-#   1. Runs the full validation suite (same as CI)
-#   2. Builds the Cowork .plugin zip with transforms applied
-#   3. Creates a GitHub Release with the .plugin file attached
+#   git tag v0.2.0
+#   git push origin v0.2.0
 
 name: Release
 
@@ -53,6 +50,7 @@ jobs:
         id: version
         run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
+      # ── Cowork .plugin ──
       - name: Build Cowork .plugin
         run: |
           set -euo pipefail
@@ -62,7 +60,6 @@ jobs:
           DIST_DIR="$GITHUB_WORKSPACE/dist"
           mkdir -p "$DIST_DIR"
 
-          # Copy source to staging, excluding dev-only files
           rsync -a \
             --exclude='.git' \
             --exclude='.gitignore' \
@@ -85,7 +82,7 @@ jobs:
           " && rm "$STAGING_DIR/.mcp.json" && echo "Removed empty .mcp.json" || echo "Kept .mcp.json"
           fi
 
-          # Patch plugin.json with tag version and remove author email
+          # Patch plugin.json
           python3 -c "
           import json
           path = '$STAGING_DIR/.claude-plugin/plugin.json'
@@ -99,35 +96,69 @@ jobs:
               f.write('\n')
           "
 
-          echo "Patched plugin.json:"
-          cat "$STAGING_DIR/.claude-plugin/plugin.json"
-
-          # Create .plugin zip
           cd "$STAGING_DIR"
           zip -r "$DIST_DIR/$PLUGIN_NAME.plugin" . -x '*.DS_Store'
 
-          echo ""
-          echo "Built: $DIST_DIR/$PLUGIN_NAME.plugin"
+          echo "Built Cowork: $DIST_DIR/$PLUGIN_NAME.plugin"
           ls -lh "$DIST_DIR/$PLUGIN_NAME.plugin"
 
-      - name: Verify .plugin contents
+      # ── Claude Code .tar.gz ──
+      - name: Build Claude Code .tar.gz
         run: |
-          echo "=== Package contents ==="
-          unzip -l dist/praman-sap-testing.plugin
+          set -euo pipefail
 
-          echo ""
-          echo "=== Cowork checks ==="
+          PLUGIN_NAME="praman-sap-testing"
+          STAGING_DIR="$(mktemp -d)"
+          DIST_DIR="$GITHUB_WORKSPACE/dist"
+          mkdir -p "$DIST_DIR"
+
+          rsync -a \
+            --exclude='.git' \
+            --exclude='.gitignore' \
+            --exclude='.DS_Store' \
+            --exclude='CONNECTORS.md' \
+            --exclude='docs/' \
+            --exclude='tests/' \
+            --exclude='scripts/' \
+            --exclude='dist/' \
+            --exclude='.github/' \
+            ./ "$STAGING_DIR/"
+
+          # Patch plugin.json
+          python3 -c "
+          import json
+          path = '$STAGING_DIR/.claude-plugin/plugin.json'
+          with open(path, 'r') as f:
+              data = json.load(f)
+          data['version'] = '${{ steps.version.outputs.version }}'
+          if isinstance(data.get('author'), dict):
+              data['author'].pop('email', None)
+          with open(path, 'w') as f:
+              json.dump(data, f, indent=2)
+              f.write('\n')
+          "
+
+          tar -czf "$DIST_DIR/$PLUGIN_NAME-claude-code.tar.gz" \
+            -C "$STAGING_DIR" .
+
+          echo "Built Claude Code: $DIST_DIR/$PLUGIN_NAME-claude-code.tar.gz"
+          ls -lh "$DIST_DIR/$PLUGIN_NAME-claude-code.tar.gz"
+
+      # ── Verify both artifacts ──
+      - name: Verify Cowork .plugin
+        run: |
+          echo "=== Cowork .plugin contents ==="
+          unzip -l dist/praman-sap-testing.plugin | head -40
+
           FAIL=0
           if unzip -l dist/praman-sap-testing.plugin | grep -q 'CLAUDE.md'; then
-            echo "FAIL: CLAUDE.md should not be in the package"
-            FAIL=1
+            echo "FAIL: CLAUDE.md should not be in Cowork package"; FAIL=1
           else
             echo "PASS: No CLAUDE.md"
           fi
 
           if unzip -l dist/praman-sap-testing.plugin | grep -q ' docs/'; then
-            echo "FAIL: docs/ should not be in the package"
-            FAIL=1
+            echo "FAIL: docs/ should not be in Cowork package"; FAIL=1
           else
             echo "PASS: No docs/"
           fi
@@ -135,29 +166,58 @@ jobs:
           if unzip -l dist/praman-sap-testing.plugin | grep -q 'CONNECTORS.md'; then
             echo "PASS: CONNECTORS.md present"
           else
-            echo "FAIL: CONNECTORS.md missing"
-            FAIL=1
+            echo "FAIL: CONNECTORS.md missing"; FAIL=1
           fi
 
-          if unzip -l dist/praman-sap-testing.plugin | grep -q 'plugin.json'; then
-            echo "PASS: plugin.json present"
-          else
-            echo "FAIL: plugin.json missing"
-            FAIL=1
-          fi
-
-          # Verify version in plugin.json matches tag
           VERSION=$(unzip -p dist/praman-sap-testing.plugin .claude-plugin/plugin.json | python3 -c "import json,sys; print(json.load(sys.stdin)['version'])")
           EXPECTED="${GITHUB_REF_NAME#v}"
           if [ "$VERSION" = "$EXPECTED" ]; then
             echo "PASS: Version $VERSION matches tag"
           else
-            echo "FAIL: Version $VERSION does not match tag $EXPECTED"
-            FAIL=1
+            echo "FAIL: Version $VERSION does not match tag $EXPECTED"; FAIL=1
           fi
 
           exit $FAIL
 
+      - name: Verify Claude Code .tar.gz
+        run: |
+          echo "=== Claude Code .tar.gz contents ==="
+          tar -tzf dist/praman-sap-testing-claude-code.tar.gz | head -40
+
+          FAIL=0
+          if tar -tzf dist/praman-sap-testing-claude-code.tar.gz | grep -q 'CONNECTORS.md'; then
+            echo "FAIL: CONNECTORS.md should not be in Claude Code package"; FAIL=1
+          else
+            echo "PASS: No CONNECTORS.md"
+          fi
+
+          if tar -tzf dist/praman-sap-testing-claude-code.tar.gz | grep -q 'CLAUDE.md'; then
+            echo "PASS: CLAUDE.md present"
+          else
+            echo "FAIL: CLAUDE.md missing"; FAIL=1
+          fi
+
+          if tar -tzf dist/praman-sap-testing-claude-code.tar.gz | grep -q '.claude-plugin/plugin.json'; then
+            echo "PASS: plugin.json present"
+          else
+            echo "FAIL: plugin.json missing"; FAIL=1
+          fi
+
+          # Extract and check version
+          TMPDIR=$(mktemp -d)
+          tar -xzf dist/praman-sap-testing-claude-code.tar.gz -C "$TMPDIR"
+          VERSION=$(python3 -c "import json; print(json.load(open('$TMPDIR/.claude-plugin/plugin.json'))['version'])")
+          EXPECTED="${GITHUB_REF_NAME#v}"
+          if [ "$VERSION" = "$EXPECTED" ]; then
+            echo "PASS: Version $VERSION matches tag"
+          else
+            echo "FAIL: Version $VERSION does not match tag $EXPECTED"; FAIL=1
+          fi
+          rm -rf "$TMPDIR"
+
+          exit $FAIL
+
+      # ── Publish ──
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -169,15 +229,19 @@ jobs:
 
             ### Installation
 
+            **Claude Code (CLI)**
+            ```bash
+            claude plugin add praman-sap-testing
+            ```
+            Or install from the tarball:
+            1. Download `praman-sap-testing-claude-code.tar.gz` below
+            2. Extract to your preferred plugin directory
+            3. Run `claude plugin add /path/to/extracted/folder`
+
             **Cowork (Desktop App)**
             1. Download `praman-sap-testing.plugin` below
             2. In Claude Desktop → Settings → Plugins → Install from file
             3. Select the downloaded `.plugin` file
-
-            **Claude Code (CLI)**
-            ```bash
-            claude install-plugin https://github.com/${{ github.repository }}
-            ```
 
             ### What's Included
 
@@ -192,5 +256,6 @@ jobs:
             - `@anthropic-ai/claude-code` (for Claude Code) or Claude Desktop (for Cowork)
           files: |
             dist/praman-sap-testing.plugin
+            dist/praman-sap-testing-claude-code.tar.gz
           draft: false
           prerelease: ${{ contains(steps.version.outputs.version, 'alpha') || contains(steps.version.outputs.version, 'beta') || contains(steps.version.outputs.version, 'rc') }}

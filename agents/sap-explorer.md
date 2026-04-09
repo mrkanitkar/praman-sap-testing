@@ -228,13 +228,110 @@ playwright-cli -s=sap run-code "async page => {
 }"
 ```
 
-### Step 5: Take Snapshot for Reference
+### Step 5: Value Help Deep Discovery
+
+For each field with a value help icon, open the VH dialog and inspect its structure:
+
+```bash
+playwright-cli -s=sap run-code "async page => {
+  return await page.evaluate((inputId) => {
+    try {
+      const dialogId = inputId + '-valueHelpDialog';
+      const tableId = dialogId + '-table';
+
+      const dialog = sap.ui.core.ElementRegistry.get(dialogId);
+      const table = sap.ui.core.ElementRegistry.get(tableId);
+
+      if (!dialog || !table) {
+        return {
+          found: false,
+          expectedDialogId: dialogId,
+          dialogExists: !!dialog,
+          expectedTableId: tableId,
+          tableExists: !!table,
+          hint: 'Make sure the Value Help dialog is open before running this'
+        };
+      }
+
+      const innerTable = table.getTable?.();
+      if (!innerTable) return { error: 'Inner table not found' };
+
+      const columns = (innerTable.getColumns?.() || []).map((c, i) => ({
+        index: i,
+        id: c.getId(),
+        label: c.getLabel?.()?.getText?.() || c.getHeader?.()?.getText?.() || '(no label)'
+      }));
+
+      const ctx = innerTable.getContextByIndex?.(0) ||
+          (innerTable.getItems?.()[0]?.getBindingContext?.());
+      const rowData = ctx?.getObject?.();
+      const firstRow = rowData
+        ? Object.fromEntries(Object.entries(rowData).filter(([k]) => !k.startsWith('__')))
+        : null;
+
+      const binding = innerTable.getBinding?.('rows') || innerTable.getBinding?.('items');
+
+      return {
+        found: true,
+        dialogId,
+        tableId,
+        innerTableId: innerTable.getId(),
+        innerTableType: innerTable.getMetadata?.().getName(),
+        rowCount: binding?.getLength?.() || 0,
+        columns,
+        firstRow,
+        entitySet: binding?.getPath?.()
+      };
+    } catch (e) { return { error: e.message }; }
+  }, 'REPLACE_WITH_INPUT_ID');
+}"
+```
+
+Document for each Value Help:
+
+- Which field triggers it (inputId)
+- Dialog ID and table ID patterns
+- Column names and entity set
+- Sample row data for test assertions
+- Table type (responsive vs grid)
+
+### Step 5b: Rule 0 — UI5 Detection Script
+
+Before interacting with ANY element, verify whether it is a UI5 control:
+
+```bash
+playwright-cli -s=sap run-code "async page => {
+  return await page.evaluate((selector) => {
+    try {
+      const el = document.querySelector(selector);
+      if (!el) return { found: false, selector };
+
+      const ui5Id = el.getAttribute('data-sap-ui') || el.closest('[data-sap-ui]')?.getAttribute('data-sap-ui');
+      if (ui5Id) {
+        const ctrl = sap.ui.core.ElementRegistry.get(ui5Id);
+        return {
+          found: true, isUI5: true,
+          controlId: ui5Id,
+          controlType: ctrl?.getMetadata?.().getName(),
+          availableMethods: ['press', 'setValue', 'setSelectedKey', 'firePress', 'fireChange'].filter(m => ctrl?.[m])
+        };
+      }
+      return { found: true, isUI5: false, hint: 'Use Playwright native: page.click() or page.fill()' };
+    } catch (e) { return { error: e.message }; }
+  }, 'YOUR_CSS_SELECTOR_HERE');
+}"
+```
+
+If `isUI5: true` → MUST use `ui5.control()` + proxy method in generated tests.
+If `isUI5: false` → May use `page.click()` / `page.fill()` with comment explaining why.
+
+### Step 6: Take Snapshot for Reference
 
 ```bash
 playwright-cli -s=sap snapshot --filename=discovery-snap.yml
 ```
 
-### Step 6: Categorize Controls
+### Step 7: Categorize Controls
 
 Categorize each control by type into these buckets:
 - **Actions**: Buttons, MenuButtons, OverflowToolbarButton, SegmentedButton

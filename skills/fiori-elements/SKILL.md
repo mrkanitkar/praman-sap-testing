@@ -49,6 +49,32 @@ Table type is auto-detected: `sap.m.Table` (responsive), `sap.ui.table.Table` (g
 - Click "Clear" to reset all filters.
 - Open "Adapt Filters" for hidden filter fields -- controls inside this dialog require `searchOpenDialogs: true`.
 
+## SmartField Inner Control Pattern (V2)
+
+SmartFields wrap inner controls. Target the inner control for interaction, the SmartField for assertions:
+
+| Inner Control | Suffix | Use Case |
+|--------------|--------|----------|
+| Input | `-input` | Text fields, number fields |
+| ComboBox | `-comboBoxEdit` | Dropdown selection fields |
+| DatePicker | `-picker` | Date/time fields |
+| Display | `-inner` | Read-only display fields |
+
+Example: For SmartField `fragment--supplierField`, the combo is `fragment--supplierField-comboBoxEdit`.
+
+Always use `setValue()` + `fireChange()` + `waitForUI5()` on the inner control, never the SmartField wrapper.
+
+## V4 MDC Field Pattern
+
+MDC Fields (V4 apps) use different conventions:
+
+- **Outer field**: `APD_::Material` — for metadata, validation state
+- **Inner input**: `APD_::Material-inner` — for value changes (triggers OData binding)
+- **Value Help icon**: `APD_::Material-inner-vhi` — to open VH dialog
+- **Service namespace prefix**: `fe::APD_::${SRVD}.ActionName` for action dialogs
+
+MDC ValueHelp uses `sap.ui.mdc.ValueHelp` (not `sap.ui.comp.valuehelpdialog.ValueHelpDialog`).
+
 ## FE Test Library
 
 For advanced FE testing, initialize the Fiori Elements test library:

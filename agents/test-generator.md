@@ -34,13 +34,21 @@ Before generating any code:
 
 For each test scenario in the plan, generate a `.spec.ts` file following this exact structure:
 
-### Step 1: File Setup
+### Step 1: File Setup — Gold-Standard Header + IDS Constants
 
 ```typescript
 /**
  * @description {Scenario title and brief description}
  * @capability tests/{app}/{scenario-id}
  * @intent Validate {business flow description}
+ *
+ * MARKER: e2egold-v3
+ * VERSION: {V2-Smart | V4-MDC}
+ * DISCOVERY RESULTS: UI5 {version}, {app name}, {system}
+ * PRAMAN COMPLIANCE REPORT:
+ *   UI5 elements discovered: {N}
+ *   Praman method usage: 100%
+ *   Playwright native exceptions: page.goto, page.waitForLoadState
  *
  * @license Apache-2.0
  */
@@ -55,10 +63,27 @@ const IDS = {
 } as const;
 ```
 
+**V4 MDC apps use long IDs — ALWAYS use const map with SRVD prefix**:
+
+```typescript
+/** V4 MDC ID constants — service namespace prefix */
+const SRVD = 'com.sap.gateway.srvd.servicename.v0001';
+const IDS = {
+  dialog: `fe::APD_::${SRVD}.CreateAction`,
+  dialogOk: `fe::APD_::${SRVD}.CreateAction::Action::Ok`,
+  materialField: 'APD_::Material',
+  materialInner: 'APD_::Material-inner',
+  materialVHIcon: 'APD_::Material-inner-vhi',
+  supplierField: 'APD_::Supplier',
+  supplierInner: 'APD_::Supplier-inner',
+} as const;
+```
+
 Rules enforced in this step:
 - Rule 1: Import ONLY from `'playwright-praman'`
-- Rule 7: TSDoc compliance header with `@description`, `@capability`, `@intent`, `@license`
+- Rule 7: TSDoc compliance header with `@description`, `@capability`, `@intent`, `@license`, MARKER, VERSION, DISCOVERY RESULTS, COMPLIANCE REPORT
 - Extract ALL control IDs into a single `IDS` constant for maintainability
+- V4 MDC apps: use `fe::APD_::` prefix and `-inner`/`-vhi` suffixes
 
 ### Step 2: Test Structure
 
@@ -112,9 +137,116 @@ await ui5.fill({ id: IDS.dialogInput, searchOpenDialogs: true }, 'value');
 ```
 
 **Non-UI5 elements (Rule 3)**: Use Playwright native ONLY for verified non-UI5 elements (pure HTML, shell chrome). Document WHY it is not a UI5 control:
+
 ```typescript
 // Non-UI5: FLP shell header is plain HTML, not a UI5 control
 await page.locator('#shell-header').click();
+```
+
+### Step 3b: V2 SmartField Inner Control Pattern
+
+SmartFields wrap inner controls (Input, ComboBox, DatePicker). Target the inner control for interaction, the SmartField for assertions:
+
+```typescript
+// SmartField wrapper (for getValue/assertions)
+const smartField = await ui5.control({ id: 'fragment--supplierField' });
+
+// Inner control for interaction — use suffix: -input, -comboBoxEdit, -picker, -inner
+const innerCombo = await ui5.control({ id: 'fragment--supplierField-comboBoxEdit' });
+await innerCombo.setSelectedKey('ACME');
+await innerCombo.fireChange({ selectedItem: 'ACME' });
+await ui5.waitForUI5();
+
+// For text inputs, use -input suffix
+const innerInput = await ui5.control({ id: 'fragment--descriptionField-input' });
+await innerInput.setValue('New description');
+await innerInput.fireChange({ value: 'New description' });
+await ui5.waitForUI5();
+```
+
+**SmartField suffix reference**:
+
+| Inner Control | Suffix | Example |
+|--------------|--------|---------|
+| Input | `-input` | `fieldId-input` |
+| ComboBox | `-comboBoxEdit` | `fieldId-comboBoxEdit` |
+| DatePicker | `-picker` | `fieldId-picker` |
+| Display (read-only) | `-inner` | `fieldId-inner` |
+
+### Step 3c: V4 MDC Field Pattern
+
+MDC Fields use `-inner` suffix for the actual input. Always target the inner control for value changes:
+
+```typescript
+// MDC Field — outer (for metadata, validation state)
+const materialField = await ui5.control({ id: IDS.materialField });
+
+// MDC FieldInput — inner (triggers OData binding update)
+const materialInner = await ui5.control({ id: IDS.materialInner });
+await materialInner.setValue('MAT-001');
+await materialInner.fireChange({ value: 'MAT-001' });
+await ui5.waitForUI5();
+
+// MDC ValueHelp icon — use -vhi suffix
+await ui5.press({ id: IDS.materialVHIcon });
+```
+
+### Step 3d: Control Proxy Methods Reference
+
+When you get a control proxy via `ui5.control()`, these methods are available:
+
+| Method | Purpose | Example |
+|--------|---------|---------|
+| `press()` | Press button/link | `await btn.press()` |
+| `firePress()` | Fire press event | `await btn.firePress()` |
+| `setValue(val)` | Set input value | `await input.setValue('text')` |
+| `getValue()` | Get current value | `const v = await input.getValue()` |
+| `getText()` | Get display text | `const t = await label.getText()` |
+| `setSelectedKey(key)` | Select dropdown item | `await combo.setSelectedKey('US')` |
+| `fireChange(params)` | Fire change event | `await input.fireChange({ value: 'x' })` |
+| `getProperty(name)` | Get any property | `await ctrl.getProperty('enabled')` |
+| `getEnabled()` | Check enabled state | `const e = await btn.getEnabled()` |
+| `getVisible()` | Check visibility | `const v = await ctrl.getVisible()` |
+| `getRequired()` | Check required state | `const r = await field.getRequired()` |
+| `isOpen()` | Check dialog open state | `const o = await dialog.isOpen()` |
+| `close()` | Close dialog | `await dialog.close()` |
+| `getContextByIndex(i)` | Get table row context | `const ctx = await table.getContextByIndex(0)` |
+| `getControlType()` | Get control type name | `const t = await ctrl.getControlType()` |
+| `getShowValueHelp()` | Check if VH available | `const h = await field.getShowValueHelp()` |
+
+### Step 3e: Error Handling Pattern
+
+Check for SAP error dialogs after actions that trigger OData writes:
+
+```typescript
+await test.step('Handle potential validation errors', async () => {
+  await ui5.waitForUI5();
+
+  // Check for SAP error dialog
+  try {
+    const errorDialog = await ui5.control({
+      controlType: 'sap.m.Dialog',
+      searchOpenDialogs: true,
+      properties: { type: 'Message' }
+    });
+    if (errorDialog && await errorDialog.isOpen()) {
+      // Log the error for debugging
+      test.info().annotations.push({
+        type: 'warning',
+        description: 'SAP error dialog detected after save'
+      });
+      // Close the error dialog
+      await ui5.press({
+        controlType: 'sap.m.Button',
+        searchOpenDialogs: true,
+        properties: { text: 'Close' }
+      });
+      await ui5.waitForUI5();
+    }
+  } catch {
+    // No error dialog — expected happy path
+  }
+});
 ```
 
 ### Step 4: Value Help Pattern
@@ -152,12 +284,32 @@ await test.step('Select supplier via value help', async () => {
   }, 'ACME');
   await ui5.waitForUI5();
 
+  // Poll for data load (max 20 attempts, 500ms interval)
+  let dataLoaded = false;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    try {
+      const table = await ui5.control({
+        controlType: 'sap.m.Table',
+        searchOpenDialogs: true
+      });
+      const ctx = await table.getContextByIndex(0);
+      if (ctx) {
+        dataLoaded = true;
+        break;
+      }
+    } catch {
+      await ui5.waitForUI5();
+    }
+  }
+  expect(dataLoaded, 'Value help data should load').toBe(true);
+
   // Select first result
   await ui5.press({
     controlType: 'sap.m.StandardListItem',
     searchOpenDialogs: true,
     bindingPath: { path: '/0' }
   });
+  await ui5.waitForUI5();
 });
 ```
 

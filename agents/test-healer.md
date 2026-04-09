@@ -127,10 +127,63 @@ playwright-cli -s=sap run-code "async page => {
 ```
 
 ### Network Error Analysis
+
 Check test output logs for failed requests:
+
 ```bash
 grep -E 'HTTP [45]\d\d|ERR_|TIMEOUT|ECONNREFUSED' test-output.log
 ```
+
+### V2/V4 Detection Script
+
+Determine the OData version and control framework to apply correct healing patterns:
+
+```bash
+playwright-cli -s=sap run-code "async page => {
+  return await page.evaluate(() => {
+    try {
+      let odataVersion = 'unknown';
+      let hasSmartControls = false;
+      let hasMDCControls = false;
+
+      try {
+        const core = sap.ui.getCore();
+        const models = core.oModels || {};
+        for (const name in models) {
+          const modelType = models[name].getMetadata().getName();
+          if (modelType.indexOf('v4.ODataModel') !== -1) { odataVersion = 'V4'; break; }
+          else if (modelType.indexOf('v2.ODataModel') !== -1) { odataVersion = 'V2'; }
+        }
+      } catch(e) {}
+
+      const registry = sap.ui.core.ElementRegistry.all();
+      for (const id of Object.keys(registry)) {
+        const ctrl = registry[id];
+        if (!ctrl) continue;
+        const type = ctrl.getMetadata().getName();
+        if (type.indexOf('sap.ui.comp') === 0) hasSmartControls = true;
+        if (type.indexOf('sap.ui.mdc') === 0) hasMDCControls = true;
+      }
+
+      return { ui5Version: sap.ui.version, odataVersion, hasSmartControls, hasMDCControls };
+    } catch (e) { return { error: e.message }; }
+  });
+}"
+```
+
+### Common SAP Failure Patterns
+
+When diagnosing, match against these known patterns:
+
+| # | Pattern | Symptom | Fix |
+|---|---------|---------|-----|
+| 1 | Value Help timeout | VH dialog never opens | Add polling loop (10 attempts, 500ms) |
+| 2 | Control not found | Stable ID changed after update | Use Find Similar Controls script, update IDS |
+| 3 | OData not loaded | Binding context is null | Add data load polling (20 attempts, 500ms) |
+| 4 | Dialog button not pressed | `firePress()` vs `press()` mismatch | Try both; prefer `press()` for buttons |
+| 5 | SmartField value not set | Missing `fireChange()` after `setValue()` | Add complete 3-step sequence |
+| 6 | Navigation timing | Page not ready after hash change | Add `ui5.waitForUI5()` after navigation |
+| 7 | Permission denied | HTTP 403 on OData call | Check auth state, re-authenticate if stale |
 
 ## Step 4: Confidence-Score Fixes (0-100)
 
@@ -217,6 +270,32 @@ After applying all fixes:
    - After 3 iterations with persistent failures: Mark remaining tests as `test.fixme()` with a descriptive reason and report to user.
 
 3. **Run verification skill**: Confirm all healed files still comply with the 7 mandatory rules. Scan for all 19 forbidden patterns. A healer fix must NEVER introduce a new rule violation.
+
+## 19 Forbidden Patterns (Zero Tolerance)
+
+Scan every healed file for these patterns. If ANY are found, fix them before declaring healing complete:
+
+| # | Pattern | Violation | Correct Alternative |
+|---|---------|-----------|-------------------|
+| 1 | `import.*from ['"]@playwright/test['"]` | Wrong import | `'playwright-praman'` |
+| 2 | `page\.click\(` | Direct page click | `ui5.press()` |
+| 3 | `page\.fill\(` | Direct page fill | `ui5.fill()` |
+| 4 | `page\.type\(` | Direct page type | `ui5.fill()` |
+| 5 | `page\.locator\(.*__` | Generated ID | Use stable ID or controlType |
+| 6 | `page\.waitForTimeout\(` | Fixed wait (banned) | `ui5.waitForUI5()` or polling loop |
+| 7 | `page\.waitForSelector\(` | Non-UI5 wait | `ui5.waitForUI5()` |
+| 8 | `sapAuth\.login\(` | Auth in test body | Auth in seed only |
+| 9 | `test\.describe\.serial` | Serial describe | Single test with steps |
+| 10 | `page\.\$\(` | Direct DOM query | `ui5.control()` |
+| 11 | `page\.evaluate\(.*getElementById` | DOM bypass | `ui5.control()` |
+| 12 | `page\.keyboard\.` | Direct keyboard | `ui5.press()` / `ui5.fill()` |
+| 13 | `page\.mouse\.` | Direct mouse | `ui5.press()` |
+| 14 | `setTimeout` | JS timeout | Polling loop |
+| 15 | `\.getControl\(\)` without `searchOpenDialogs` | Dialog miss | Add `searchOpenDialogs: true` |
+| 16 | `require\(` | CJS import | ESM `import` only |
+| 17 | `console\.log` | Debug logging | Remove or use `test.info().annotations` |
+| 18 | `any` type assertion | Loose typing | Proper type |
+| 19 | Missing `waitForUI5()` after `fill()` | Timing gap | Add `waitForUI5()` |
 
 ## SAP False-Positive Exclusion List
 

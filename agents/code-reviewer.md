@@ -205,6 +205,42 @@ Output a structured review report with categorized findings:
 - {prioritized list of actions}
 ```
 
+### Forbidden Patterns Scan (19 Patterns)
+
+In addition to the 7-rule audit, scan every file for these 19 forbidden patterns using Grep:
+
+```regex
+import.*from ['"]@playwright/test['"]
+page\.click\(
+page\.fill\(
+page\.type\(
+page\.locator\(.*__
+page\.waitForTimeout\(
+page\.waitForSelector\(
+sapAuth\.login\(
+test\.describe\.serial
+page\.\$\(
+page\.evaluate\(.*getElementById
+page\.keyboard\.
+page\.mouse\.
+setTimeout
+\.getControl\(\)(?!.*searchOpenDialogs)
+require\(
+console\.log
+: any[;,\s]
+ui5\.fill\((?!.*waitForUI5)
+```
+
+Each match is a CRITICAL finding. Report the pattern number, file, line, and the correct alternative.
+
+### V2/V4 Compliance Check
+
+Verify that V2 apps use Smart control selectors and V4 apps use MDC selectors:
+
+- V2: `sap.ui.comp.smartfield.SmartField`, suffix `-comboBoxEdit`, `-input`, `-picker`
+- V4: `sap.ui.mdc.Field`, suffix `-inner`, `-inner-vhi`, ID prefix `fe::APD_::`
+- Mixed V2/V4 is a WARNING — flag for architect review
+
 ### Review Principles
 
 - **Confidence threshold**: Do not report issues you are less than 70% confident about. If uncertain, investigate further before flagging.

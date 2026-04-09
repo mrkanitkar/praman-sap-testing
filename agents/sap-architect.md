@@ -97,13 +97,38 @@ For each scenario, explicitly document trade-offs:
 ### Special Handling Flags
 
 Flag scenarios that require special patterns:
-- **Value Helps**: Need polling loop pattern (max 10 attempts, 500ms interval), never `page.waitForTimeout()`
-- **Draft entities**: Need draft activation/discard handling
-- **Cross-app navigation**: Need FLP shell state management
-- **Dependent fields**: Need cascading update sequences with `waitForUI5()` between each
-- **Mass operations**: Need table row selection patterns
-- **Validation errors**: Need message popover/strip checking
-- **Busy indicators**: Need wait-for-idle patterns
+
+- **Value Helps**: Need polling loop pattern (max 10 attempts for open, 20 for data load, 500ms interval), never `page.waitForTimeout()`
+- **Draft entities**: Need draft activation/discard handling, cleanup step to delete draft
+- **Cross-app navigation**: Need FLP shell state management and `waitForUI5()` after hash change
+- **Dependent fields**: Need cascading update sequences with `waitForUI5()` between each field
+- **Mass operations**: Need table row selection patterns, batch OData handling
+- **Validation errors**: Need message popover/strip checking, error dialog detection
+- **Busy indicators**: Need wait-for-idle patterns via `ui5.waitForUI5()`
+
+### V2/V4 Pattern Guidance
+
+When designing scenarios, note the control framework differences:
+
+| Aspect | V2 (Smart Controls) | V4 (MDC Controls) |
+|--------|---------------------|-------------------|
+| Field wrapper | `sap.ui.comp.smartfield.SmartField` | `sap.ui.mdc.Field` |
+| Inner suffix | `-input`, `-comboBoxEdit`, `-picker` | `-inner`, `-inner-vhi` |
+| Table | `sap.ui.comp.smarttable.SmartTable` | `sap.ui.mdc.Table` |
+| Filter bar | `sap.ui.comp.smartfilterbar.SmartFilterBar` | `sap.ui.mdc.FilterBar` |
+| Value Help | `sap.ui.comp.valuehelpdialog.ValueHelpDialog` | `sap.ui.mdc.ValueHelp` |
+| ID prefix | `fragment--fieldName` | `APD_::FieldName`, `fe::APD_::${SRVD}` |
+
+Always specify V2 or V4 in the plan metadata so the test-generator uses correct patterns.
+
+### Data Isolation
+
+For tests that create or modify data:
+
+- **Unique test data**: Use timestamped values (e.g., `TEST-${Date.now()}`) to avoid conflicts with parallel runs
+- **Cleanup steps**: Every create scenario must have a corresponding delete/discard step
+- **Draft cleanup**: If test fails mid-edit, next run should detect and discard stale draft
+- **Precondition checks**: Verify expected state before starting (e.g., entity doesn't already exist)
 
 ## Phase 3: Blueprint Output
 

@@ -1,6 +1,10 @@
 ---
 name: fiori-elements
-description: Use when testing Fiori Elements apps -- List Report, Object Page, Analytical List Page, or Overview Page. Covers SmartFilterBar, SmartTable, ObjectPageLayout, DynamicPage patterns, and the FE test library API.
+description: >
+  This skill should be used when testing "Fiori Elements" apps, "List Report",
+  "Object Page", "Analytical List Page", or "Overview Page". Covers SmartFilterBar,
+  SmartTable, ObjectPageLayout, DynamicPage patterns, and the FE test library API.
+version: 0.1.0
 ---
 
 # Fiori Elements

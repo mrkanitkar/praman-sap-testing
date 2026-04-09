@@ -1,0 +1,14 @@
+body:
+  - type: textarea
+    attributes:
+      label: What did you build?
+      description: Describe your SAP test automation project, workflow, or integration using the plugin.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Code or screenshots
+      description: Share test snippets, screenshots, or links.
+      render: typescript
+    validations:
+      required: false

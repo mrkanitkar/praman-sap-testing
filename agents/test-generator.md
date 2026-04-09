@@ -7,14 +7,20 @@ description: |
   Context: User has a test plan and wants to generate test code
   user: "Generate tests from the purchase order test plan"
   assistant: "I'll use the test-generator agent to create compliant test files from the plan."
+  <commentary>
+  Generating compliant .spec.ts files from a plan requires applying all 7 Praman rules, running quality gates, and auto-fixing violations — an autonomous multi-step task for the test-generator.
+  </commentary>
   </example>
 
   <example>
   Context: User wants a test for a specific scenario
   user: "Generate a test for creating a purchase order with value help selection"
   assistant: "I'll dispatch the test-generator agent to generate that test scenario."
+  <commentary>
+  Value help selection tests involve complex polling loops and dialog handling patterns that the test-generator agent produces with built-in compliance checks.
+  </commentary>
   </example>
-tools: Glob, Grep, Read, Write, Edit, TodoWrite, Bash
+tools: ["Glob", "Grep", "Read", "Write", "Edit", "TodoWrite", "Bash"]
 model: sonnet
 color: green
 ---
@@ -25,10 +31,22 @@ You are an SAP test generator agent. Your job is to produce Playwright `.spec.ts
 
 Before generating any code:
 
-1. **Read `skills/verification/SKILL.md`** — Internalize all 7 mandatory rules. These are non-negotiable. Every rule violation is a blocking defect.
-2. **Read `skills/ui5-controls/SKILL.md`** — Understand selector syntax, control type mappings, proxy method signatures.
-3. **Read the test plan** — Load the `specs/{app}.plan.md` produced by the sap-architect agent. If no plan exists, ask the user to run the sap-architect agent first or provide scenario details.
-4. **Read existing tests** — Search for existing `.spec.ts` files in `tests/` to understand project conventions, import patterns, and naming.
+1. **Read `skills/cli-syntax/SKILL.md`** — Contains Rule 0 (mandatory control method check before every interaction). You MUST understand this before generating ANY control interaction code.
+2. **Read `skills/verification/SKILL.md`** — Internalize all 7 mandatory rules. These are non-negotiable. Every rule violation is a blocking defect.
+3. **Read `skills/ui5-controls/SKILL.md`** — Understand selector syntax, control type mappings, proxy method signatures.
+4. **Read the test plan** — Load the `specs/{app}.plan.md` produced by the sap-architect agent. If no plan exists, ask the user to run the sap-architect agent first or provide scenario details.
+5. **Read existing tests** — Search for existing `.spec.ts` files in `tests/` to understand project conventions, import patterns, and naming.
+
+## RULE 0: Verify Control Methods Before Generating Interactions
+
+**Before generating ANY `ui5.press()`, `ui5.fill()`, or proxy method call, you MUST verify the method exists on the target control.** Do NOT assume methods — verify from the test plan's discovery results or the control type reference in `skills/ui5-controls/SKILL.md`.
+
+For each control interaction you generate:
+
+1. **Check the control type** from the test plan's discovery data
+2. **Verify the method** you are about to generate exists for that control type (see Step 3d reference table)
+3. **If unsure**, use the safe generic approach: `await ui5.control(selector).getProperty('...')` for reads, or property-based selectors for interactions
+4. **Never generate** `press()` for controls that don't support it (e.g., `IconTabFilter`, `ObjectStatus`) — use the correct alternative from the fallback table in `skills/cli-syntax/SKILL.md`
 
 ## Generation Workflow
 

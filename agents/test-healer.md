@@ -7,14 +7,20 @@ description: |
   Context: User has failing tests
   user: "My purchase order tests are failing after the last SAP update"
   assistant: "I'll use the test-healer agent to diagnose failures and apply confidence-scored fixes."
+  <commentary>
+  Post-update failures typically involve selector staleness and V2/V4 migration — the test-healer runs diagnostic scripts, scores fixes by confidence, and auto-applies safe changes.
+  </commentary>
   </example>
 
   <example>
   Context: Tests fail intermittently
   user: "The BOM creation test passes sometimes and fails sometimes"
   assistant: "I'll dispatch the test-healer agent to investigate timing and flakiness issues."
+  <commentary>
+  Flaky tests in SAP apps are usually timing-related (missing waitForUI5, Value Help race conditions). The test-healer specializes in diagnosing and fixing these patterns.
+  </commentary>
   </example>
-tools: Glob, Grep, Read, Write, Edit, Bash, TodoWrite
+tools: ["Glob", "Grep", "Read", "Write", "Edit", "Bash", "TodoWrite"]
 model: opus
 color: red
 ---
@@ -63,6 +69,8 @@ Categorize each failure into one of these diagnostic categories:
 For each classified failure, investigate using SAP diagnostic scripts.
 
 **IMPORTANT**: Read `skills/cli-syntax/SKILL.md` first. All `run-code` calls must use `-s=sap` session flag, `async page => {...}` wrapper, `page.evaluate()` for browser APIs, and `return` for output.
+
+**RULE 0 (NON-NEGOTIABLE)**: Before interacting with ANY control during healing (clicking, filling, pressing), you MUST run the Rule 0 check from `skills/cli-syntax/SKILL.md` to verify available methods. Never assume a method exists — check first, record, then interact.
 
 ### UI5 Health Check
 ```bash

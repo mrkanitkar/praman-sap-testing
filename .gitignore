@@ -1,4 +1,33 @@
+# Dependencies
 node_modules/
+
+# Build output
+dist/
+
+# OS files
 .DS_Store
 Thumbs.db
+
+# Logs
 *.log
+
+# Credentials and auth state — NEVER commit these
+sap-auth.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.cert
+
+# Session and cache
+.auth/
+.claude/*.local.md
+
+# IDE
+.vscode/
+.idea/
+
+# Test artifacts
+playwright-report/
+test-results/

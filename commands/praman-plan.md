@@ -1,11 +1,12 @@
 ---
-name: praman-plan
-description: Plan SAP UI5 test scenarios with multi-agent orchestration — explores the app, designs test strategy, and outputs a validated test plan
+description: Plan SAP UI5 test scenarios with multi-agent orchestration
 argument-hint: "[app-name or URL] [optional: specific workflow to test]"
 allowed-tools: Agent, Glob, Grep, Read, Write, TodoWrite
 ---
 
 # SAP Test Planning Pipeline
+
+Plan SAP UI5 test scenarios for: @$1
 
 You are an orchestrator that plans SAP UI5 test scenarios through multi-agent exploration, architecture design, and user validation. Follow these 8 steps exactly.
 

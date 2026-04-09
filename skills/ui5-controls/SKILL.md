@@ -1,6 +1,11 @@
 ---
 name: ui5-controls
-description: Use when finding, interacting with, or asserting UI5 controls in Playwright tests. Covers selector syntax (id, controlType, properties, bindingPath, ancestor), core methods (control, controls, click, fill, press, select, getText, getValue, waitForUI5), custom matchers, and SmartField inner control patterns.
+description: >
+  This skill should be used when "finding UI5 controls", "interacting with controls",
+  "asserting control state", or working with "selector syntax", "SmartField inner controls",
+  or "custom matchers". Covers id, controlType, properties, bindingPath, ancestor selectors
+  and core Praman fixture methods.
+version: 0.1.0
 ---
 
 # UI5 Controls

@@ -1,11 +1,103 @@
 ---
 name: cli-syntax
-description: MANDATORY skill for all agents that use playwright-cli. Contains the correct CLI command syntax, session management, run-code wrapper rules, and the 9-point parameter checklist. Read this BEFORE issuing any CLI command.
+description: >
+  This skill should be used when an agent needs to issue "playwright-cli" commands,
+  "run-code" browser scripts, "snapshot" accessibility trees, or manage "session state"
+  with state-save/state-load. Mandatory reading before any CLI interaction with SAP apps.
+version: 0.1.0
 ---
 
 # Playwright CLI Syntax Rules (Mandatory)
 
 Every agent that interacts with the browser MUST follow these rules exactly. Incorrect CLI syntax wastes tokens, loses browser state, or produces silent failures.
+
+## RULE 0: Check Control Methods BEFORE Every Interaction (NON-NEGOTIABLE)
+
+**This rule overrides everything else. BEFORE clicking, filling, pressing, or interacting with ANY element, you MUST run this check.**
+
+You are NOT allowed to skip this step. You are NOT allowed to assume you know the methods. You MUST verify every time.
+
+### Step 1: Identify — Is it a UI5 control?
+
+```bash
+playwright-cli -s=sap run-code "async page => {
+  return await page.evaluate((selector) => {
+    try {
+      // Try direct ElementRegistry lookup first
+      let ctrl = sap.ui.core.ElementRegistry.get(selector);
+      if (ctrl) {
+        const type = ctrl.getMetadata().getName();
+        const methods = ['press', 'firePress', 'setValue', 'getValue', 'getText',
+          'setSelectedKey', 'fireChange', 'getEnabled', 'getVisible', 'getRequired',
+          'isOpen', 'close', 'getShowValueHelp', 'getItems', 'getSelectedKey',
+          'setSelected', 'fireSelect', 'getContextByIndex', 'getBinding'];
+        const available = methods.filter(m => typeof ctrl[m] === 'function');
+        return { isUI5: true, controlId: selector, controlType: type, availableMethods: available };
+      }
+
+      // Try DOM element with data-sap-ui attribute
+      const el = document.querySelector(selector);
+      if (!el) return { found: false, selector };
+      const ui5Id = el.getAttribute('data-sap-ui') || el.closest('[data-sap-ui]')?.getAttribute('data-sap-ui');
+      if (ui5Id) {
+        ctrl = sap.ui.core.ElementRegistry.get(ui5Id);
+        if (ctrl) {
+          const type = ctrl.getMetadata().getName();
+          const methods = ['press', 'firePress', 'setValue', 'getValue', 'getText',
+            'setSelectedKey', 'fireChange', 'getEnabled', 'getVisible', 'getRequired',
+            'isOpen', 'close', 'getShowValueHelp', 'getItems', 'getSelectedKey',
+            'setSelected', 'fireSelect', 'getContextByIndex', 'getBinding'];
+          const available = methods.filter(m => typeof ctrl[m] === 'function');
+          return { isUI5: true, controlId: ui5Id, controlType: type, availableMethods: available };
+        }
+      }
+      return { found: true, isUI5: false, hint: 'Not a UI5 control — use Playwright native' };
+    } catch (e) { return { error: e.message }; }
+  }, 'CONTROL_ID_OR_CSS_SELECTOR');
+}"
+```
+
+### Step 2: Record — Write down the available methods
+
+After running the check, you MUST record in your working notes:
+
+```
+Control: {controlId}
+Type: {controlType}
+Available: [press, setValue, fireChange, ...]  ← from availableMethods
+Will use: press  ← what you plan to call
+```
+
+### Step 3: Interact — Use ONLY a recorded method
+
+If the method you want to call is NOT in the `availableMethods` list, DO NOT call it. Use an alternative:
+
+| Wanted method | Not available? | Use instead |
+|--------------|---------------|-------------|
+| `press()` | Not on this control | `firePress()`, or DOM click via snapshot ref |
+| `setValue()` | Read-only control | Check inner control with `-input`/`-inner` suffix |
+| `setSelectedKey()` | Not a dropdown | Check if it has `getItems()`, use different approach |
+| `fireChange()` | No change event | Try `fireEvent('change')` or skip if read-only |
+
+### Step 4: Validate — After interaction, verify method matched
+
+After the interaction completes, verify that the method you used matches what you recorded:
+
+```
+Used: press ← what you actually called
+Recorded: press ← from Step 2
+Match: YES ✓
+```
+
+If they don't match, you used the wrong method. Stop and re-check.
+
+### Why This Rule Exists
+
+Agents repeatedly call methods that don't exist on controls (e.g., `press()` on an `IconTabFilter` which has no `press()` or `firePress()`). This wastes time, causes failures, and forces the user to manually instruct "check the methods first." This rule eliminates that problem permanently.
+
+**If you skip this rule, the generated test WILL fail.**
+
+---
 
 ## Session Management
 

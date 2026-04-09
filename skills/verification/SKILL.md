@@ -1,6 +1,10 @@
 ---
 name: verification
-description: Use before claiming any SAP test generation, healing, or modification is complete. Enforces the 7 mandatory Praman compliance rules. Run this checklist on every generated or healed test file before presenting results to the user.
+description: >
+  This skill should be used when "verifying test compliance", "checking Praman rules",
+  or before "finalizing generated tests". Enforces the 7 mandatory Praman compliance rules.
+  Run this checklist on every generated or healed test file before presenting results.
+version: 0.1.0
 ---
 
 # Verification

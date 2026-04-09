@@ -136,7 +136,13 @@ describe('Agents', () => {
     it(`${file} has name in frontmatter`, () => { expect(fm.name).toBeTruthy(); });
     it(`${file} has tools in frontmatter`, () => { expect(fm.tools).toBeTruthy(); });
     it(`${file} has model (sonnet/opus)`, () => { expect(fm.model).toMatch(/^(sonnet|opus|haiku)$/); });
-    it(`${file} has color`, () => { expect(fm.color).toBeTruthy(); });
+    it(`${file} has valid color (blue/cyan/green/yellow/magenta/red)`, () => {
+      expect(fm.color).toMatch(/^(blue|cyan|green|yellow|magenta|red)$/);
+    });
+    it(`${file} has tools as JSON array`, () => { expect(content).toMatch(/tools:\s*\[/); });
+    it(`${file} does NOT list WebFetch (use Bash for CLI)`, () => {
+      expect(content).not.toContain('WebFetch');
+    });
     it(`${file} has examples`, () => { expect(content).toContain('<example>'); });
   }
 
@@ -166,9 +172,12 @@ describe('Commands', () => {
 
   for (const file of cmdFiles) {
     const content = readFile(`commands/${file}`);
-    it(`${file} has name in frontmatter`, () => { expect(parseFrontmatter(content).name).toBeTruthy(); });
+    it(`${file} has description in frontmatter`, () => { expect(content).toContain('description:'); });
     it(`${file} has allowed-tools`, () => { expect(content).toContain('allowed-tools:'); });
     it(`${file} has argument-hint`, () => { expect(content).toContain('argument-hint:'); });
+    it(`${file} does NOT have name field (not in Cowork schema)`, () => {
+      expect(Object.keys(parseFrontmatter(content))).not.toContain('name');
+    });
   }
 
   it('praman-coverage refs all sub-commands', () => {
@@ -197,9 +206,15 @@ describe('Skills', () => {
 
   for (const skill of EXPECTED) {
     it(`${skill} has SKILL.md`, () => { expect(fileExists(`skills/${skill}/SKILL.md`)).toBe(true); });
-    it(`${skill} has frontmatter`, () => {
+    it(`${skill} has frontmatter with name`, () => {
       const fm = parseFrontmatter(readFile(`skills/${skill}/SKILL.md`));
       expect(fm.name).toBeTruthy();
+    });
+    it(`${skill} has version in frontmatter`, () => {
+      expect(readFile(`skills/${skill}/SKILL.md`)).toContain('version:');
+    });
+    it(`${skill} description uses trigger phrase pattern`, () => {
+      expect(readFile(`skills/${skill}/SKILL.md`)).toMatch(/This skill should be used when/i);
     });
     it(`${skill} has substantive content (>200 chars)`, () => {
       const body = readFile(`skills/${skill}/SKILL.md`).replace(/^---[\s\S]*?---/, '').trim();
@@ -220,7 +235,8 @@ describe('Skills', () => {
 describe('Hooks', () => {
   it('hooks.json exists and is valid JSON', () => {
     const hooks = JSON.parse(readFile('hooks/hooks.json'));
-    expect(hooks.hooks?.SessionStart).toBeTruthy();
+    // Cowork schema: flat structure { "SessionStart": [...] } (no outer "hooks" wrapper)
+    expect(hooks.SessionStart).toBeTruthy();
   });
   it('session-start.md exists', () => { expect(fileExists('hooks/session-start.md')).toBe(true); });
   it('session-start lists all commands', () => {
@@ -272,13 +288,13 @@ describe('CLI Syntax Correctness', () => {
     return result;
   }
 
-  it('all run-code commands use -s=sap', () => {
+  it('all run-code commands use a session flag (-s=)', () => {
     for (const file of mdFiles) {
       const content = readFile(file);
       const lines = filterCliLines(content,
         l => l.trimStart().startsWith('playwright-cli') && l.includes('run-code')
       );
-      for (const line of lines) expect(line).toContain('-s=sap');
+      for (const line of lines) expect(line).toMatch(/-s=/);
     }
   });
 

@@ -7,14 +7,20 @@ description: |
   Context: User has discovery results and wants a test plan
   user: "Create a test plan for the Purchase Order management app"
   assistant: "I'll use the sap-architect agent to design a comprehensive test plan with scenarios and trade-offs."
+  <commentary>
+  Test planning requires analyzing discovery data, designing scenarios with trade-offs, and producing structured plan documents — a complex design task suited for the sap-architect.
+  </commentary>
   </example>
 
   <example>
   Context: User wants to plan tests for a specific workflow
   user: "Plan tests for the BOM creation workflow including value helps and validation"
   assistant: "I'll dispatch the sap-architect agent to design test scenarios for that workflow."
+  <commentary>
+  Workflow-specific test planning involves mapping control interactions, VH flows, and validation paths into prioritized scenarios with selector recommendations.
+  </commentary>
   </example>
-tools: Glob, Grep, Read, Write, TodoWrite
+tools: ["Glob", "Grep", "Read", "Write", "TodoWrite"]
 model: sonnet
 color: blue
 ---

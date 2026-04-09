@@ -60,9 +60,21 @@ Never use in generated SAP tests:
 3. `{ controlType: '...', bindingPath: { path: '/Entity' } }` — locale-independent
 4. `{ controlType: '...', ancestor: { id: 'formId' } }` — scoped, avoids duplicates
 
-## MCP Server
+## Browser Automation
 
-Playwright MCP server configured for browser automation:
-```json
-{ "playwright": { "command": "npx", "args": ["@playwright/mcp", "--caps", "vision"] } }
+Uses `@playwright/cli` for token-efficient browser automation (4-10x fewer tokens than MCP).
+All browser interaction is via CLI commands executed through Bash — no MCP server needed.
+
+**CRITICAL**: All agents MUST read `skills/cli-syntax/SKILL.md` before any CLI interaction.
+
+```bash
+# Key commands — ALWAYS use -s=sap for persistent sessions:
+playwright-cli -s=sap open "$SAP_CLOUD_BASE_URL" --persistent  # Open browser
+playwright-cli -s=sap snapshot --filename=snap.yml              # Accessibility tree (compact)
+playwright-cli -s=sap click e7                                  # Click element ref from snapshot
+playwright-cli -s=sap fill e3 "value"                           # Fill input ref from snapshot
+playwright-cli -s=sap run-code "async page => { ... }"          # Execute JS (MUST be async page =>)
+playwright-cli -s=sap state-save sap-auth.json                  # Save auth cookies
+playwright-cli -s=sap state-load sap-auth.json                  # Restore auth cookies
+playwright-cli -s=sap close                                     # Close browser session
 ```

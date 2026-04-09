@@ -1,4 +1,4 @@
-// Run via browser_evaluate to check bridge state
+// Run via: playwright-cli -s=sap run-code "async page => { return await page.evaluate(() => { ... paste this code ... }); }"
 (() => {
   const bridge = window.__praman_bridge;
   if (!bridge) return { status: 'NOT_INJECTED', ready: false };

@@ -55,10 +55,26 @@ Praman bridges Claude Code and SAP UI5 applications through:
 | bridge-injection | Bridge init failures, empty control discovery |
 | verification | Completion claims — enforces 7 mandatory rules |
 
+## Browser Automation
+
+This plugin uses `@playwright/cli` for token-efficient browser automation (4-10x fewer tokens than MCP). All browser interaction runs through CLI commands via Bash — no MCP server needed.
+
+```bash
+# Install globally (one-time)
+npm install -g @playwright/cli@latest
+
+# Install skills for richer agent context (optional)
+npx playwright-cli install --skills
+```
+
+Key CLI commands — always use `-s=sap` for persistent sessions:
+`open`, `run-code "async page => {...}"`, `snapshot --filename=snap.yml`, `click`, `fill`, `state-save`, `state-load`, `close`.
+
 ## Requirements
 
 - Node.js 20+ LTS
 - Playwright 1.48+
+- `@playwright/cli` installed globally
 - `playwright-praman` npm package installed in target project
 - Access to a running SAP system
 

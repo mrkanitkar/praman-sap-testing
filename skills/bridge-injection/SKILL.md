@@ -45,8 +45,34 @@ Common failure scenarios and resolution:
 
 ## Manual Diagnostics
 
-Run `scripts/check-bridge.js` via `browser_evaluate` to inspect the current bridge state. It returns status, version, loaded modules, object map size, and age.
+Run `scripts/check-bridge.js` via `playwright-cli run-code` to inspect the current bridge state. It returns status, version, loaded modules, object map size, and age:
 
-If the bridge needs manual re-injection (rare), run `scripts/reinject-bridge.js` via `browser_evaluate`. This re-creates the bridge object with the 3-tier getById and attempts to load UI5 modules.
+```bash
+playwright-cli -s=sap run-code "async page => {
+  return await page.evaluate(() => {
+    const bridge = window.__praman_bridge;
+    if (!bridge) return { status: 'NOT_INJECTED', ready: false };
+    return {
+      status: bridge.ready ? 'READY' : 'INITIALIZING',
+      ready: bridge.ready, version: bridge.version,
+      ui5Version: bridge.ui5Version || 'unknown',
+      hasRecordReplay: !!bridge.RecordReplay,
+      hasElement: !!bridge.Element, hasLog: !!bridge.Log,
+      injectedAt: bridge.injectedAt, ageMs: Date.now() - bridge.injectedAt,
+      objectMapSize: bridge.objectMap?.size ?? 0
+    };
+  });
+}"
+```
+
+If the bridge needs manual re-injection (rare), run `scripts/reinject-bridge.js`:
+
+```bash
+playwright-cli -s=sap run-code "async page => {
+  return await page.evaluate(() => {
+    $(cat scripts/reinject-bridge.js)
+  });
+}"
+```
 
 Refer to `scripts/` for diagnostic and re-injection scripts.

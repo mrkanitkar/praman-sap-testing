@@ -16,13 +16,13 @@ Use a fast model pass to validate inputs before dispatching expensive agents.
 - **Validate inputs**: Confirm the user provided an app name or URL. If missing, ask for it before proceeding.
 - **Check for existing plans**: Search `specs/` for any `*.plan.md` files for this app. If found, ask: "An existing plan was found at `{path}`. Should I update it or create a new one?"
 - **Detect configuration**: Verify `playwright.config.ts` exists and contains Praman configuration. Check for a seed file in `tests/seeds/`.
-- **Locate skill files**: Read `skills/playwright-praman-sap-testing/SKILL.md` for domain context.
+- **Locate skill files**: Read `skills/cli-syntax/SKILL.md` for CLI command syntax, then `skills/verification/SKILL.md` for the 7 mandatory rules.
 
 If any critical prerequisite is missing (no config, no seed), stop and tell the user what needs to be set up first.
 
 ## Step 2: Parallel Exploration (2-3 sap-explorer agents)
 
-Dispatch 2-3 subagents in parallel using the Agent tool. Each explorer focuses on a different aspect of the SAP application:
+Dispatch 2-3 subagents in parallel using the Agent tool. Each explorer uses `playwright-cli` commands via Bash for token-efficient browser automation (no MCP server needed). Each explorer focuses on a different aspect of the SAP application:
 
 **Explorer 1 — Control Tree Enumeration**:
 - Enumerate all interactive controls: buttons, inputs, tables, dialogs, value helps

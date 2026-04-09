@@ -48,8 +48,8 @@ For multi-tenant BTP apps, set the tenant subdomain in `SAP_CLOUD_BASE_URL`. The
 
 Store `storageState` at `.auth/session.json`. Playwright reuses cookies and local storage across tests in the same project, eliminating redundant logins. Regenerate on CI by running the setup project before test projects.
 
-## Raw Seed Auth (MCP Agents)
+## Raw Seed Auth (CLI Agents)
 
-When Praman fixtures are unavailable (e.g., MCP browser context), use raw Playwright auth. Detect the login form by checking for known input selectors and IAS hostnames, fill credentials, and wait for `sap.ui.getCore` to confirm UI5 loaded. See `examples/raw-seed-auth.ts`.
+When Praman fixtures are unavailable (e.g., `playwright-cli` browser context during exploration), use raw Playwright auth. Detect the login form by checking for known input selectors and IAS hostnames, fill credentials via CLI commands, and wait for `sap.ui.getCore` to confirm UI5 loaded. See `examples/raw-seed-auth.ts`.
 
 Refer to `examples/` for complete auth setup patterns per strategy.

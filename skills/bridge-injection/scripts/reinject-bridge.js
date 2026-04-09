@@ -1,5 +1,5 @@
 // Manual bridge re-injection when auto-init fails
-// Run via browser_evaluate after confirming sap.ui.require is available
+// Run via: playwright-cli -s=sap run-code "async page => { return await page.evaluate(() => { ... paste this code ... }); }"
 (() => {
   if (window.__praman_ready) return { status: 'ALREADY_READY' };
 

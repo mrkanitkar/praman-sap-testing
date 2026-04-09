@@ -8,6 +8,8 @@ Praman SAP Testing plugin is active. The 7 mandatory Praman rules apply to all S
 6. `searchOpenDialogs: true` for dialog controls
 7. TSDoc compliance header in every generated test
 
+Browser automation: Uses `@playwright/cli` (NOT `@playwright/mcp`). ALWAYS use `-s=sap` session flag. Key commands: `playwright-cli -s=sap open`, `-s=sap run-code "async page => {...}"`, `-s=sap snapshot --filename=snap.yml`, `-s=sap click e7`, `-s=sap fill e3 "value"`, `-s=sap state-save/state-load sap-auth.json`, `-s=sap close`. All agents MUST read `skills/cli-syntax/SKILL.md` before any CLI interaction.
+
 Commands: `/praman-plan`, `/praman-generate`, `/praman-heal`, `/praman-coverage`
 
 Skill routing:

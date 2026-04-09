@@ -60,46 +60,75 @@ Categorize each failure into one of these diagnostic categories:
 
 ## Step 3: Root Cause Analysis
 
-For each classified failure, investigate using SAP diagnostic scripts executed via Playwright MCP browser tools:
+For each classified failure, investigate using SAP diagnostic scripts.
+
+**IMPORTANT**: Read `skills/cli-syntax/SKILL.md` first. All `run-code` calls must use `-s=sap` session flag, `async page => {...}` wrapper, `page.evaluate()` for browser APIs, and `return` for output.
 
 ### UI5 Health Check
-```javascript
-// Check if UI5 is loaded and stable
-const ui5Loaded = typeof sap !== 'undefined' && typeof sap.ui !== 'undefined';
-const busy = sap.ui.core.BusyIndicator.isOpen();
-const pendingRequests = sap.ui.getCore().getUIDirty?.() || false;
+```bash
+playwright-cli -s=sap run-code "async page => {
+  return await page.evaluate(() => {
+    try {
+      return {
+        ui5Loaded: typeof sap !== 'undefined' && typeof sap.ui !== 'undefined',
+        busy: sap.ui.core.BusyIndicator?.isOpen(),
+        pendingDirty: sap.ui.getCore().getUIDirty?.() || false,
+        version: sap.ui.version
+      };
+    } catch (e) { return { error: e.message }; }
+  });
+}"
 ```
 
 ### Control Existence Check
-```javascript
-// Check if a control exists with the expected ID
-const ctrl = sap.ui.core.Element.registry.get('{controlId}');
-const exists = !!ctrl;
-const visible = ctrl?.getVisible?.();
-const enabled = ctrl?.getEnabled?.();
-const type = ctrl?.getMetadata?.().getName();
+```bash
+playwright-cli -s=sap run-code "async page => {
+  return await page.evaluate((controlId) => {
+    try {
+      const ctrl = sap.ui.core.ElementRegistry.get(controlId);
+      return {
+        exists: !!ctrl,
+        visible: ctrl?.getVisible?.(),
+        enabled: ctrl?.getEnabled?.(),
+        type: ctrl?.getMetadata?.().getName()
+      };
+    } catch (e) { return { error: e.message }; }
+  }, '{controlId}');
+}"
 ```
 
 ### Find Similar Controls
-```javascript
-// When a control ID has changed, find controls of the same type
-const allControls = Object.values(sap.ui.core.Element.registry.all());
-const matches = allControls
-  .filter(c => c.getMetadata().getName() === '{expectedType}')
-  .map(c => ({ id: c.getId(), text: c.getText?.(), visible: c.getVisible?.() }));
+```bash
+playwright-cli -s=sap run-code "async page => {
+  return await page.evaluate((expectedType) => {
+    try {
+      const registry = sap.ui.core.ElementRegistry.all();
+      return Object.values(registry)
+        .filter(c => c.getMetadata().getName() === expectedType)
+        .slice(0, 20)
+        .map(c => ({ id: c.getId(), text: c.getText?.(), visible: c.getVisible?.() }));
+    } catch (e) { return { error: e.message }; }
+  }, '{expectedType}');
+}"
 ```
 
 ### OData Request Inspector
-```javascript
-// Check recent OData requests for errors
-const requests = performance.getEntriesByType('resource')
-  .filter(r => r.name.includes('odata') || r.name.includes('$batch'));
+```bash
+playwright-cli -s=sap run-code "async page => {
+  return await page.evaluate(() => {
+    try {
+      return performance.getEntriesByType('resource')
+        .filter(r => r.name.includes('odata') || r.name.includes('$batch'))
+        .slice(-20)
+        .map(r => ({ name: r.name, status: r.responseStatus, duration: Math.round(r.duration) }));
+    } catch (e) { return { error: e.message }; }
+  });
+}"
 ```
 
 ### Network Error Analysis
-Use Playwright's network interception to capture failed requests:
+Check test output logs for failed requests:
 ```bash
-# Check test output for HTTP errors
 grep -E 'HTTP [45]\d\d|ERR_|TIMEOUT|ECONNREFUSED' test-output.log
 ```
 

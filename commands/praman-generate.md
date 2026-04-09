@@ -1,11 +1,12 @@
 ---
-name: praman-generate
-description: Generate SAP UI5 Playwright tests from a test plan with per-test code review and 7-rule verification
+description: Generate SAP UI5 Playwright tests from a test plan
 argument-hint: "[plan-file-path] (default: most recent specs/*.plan.md)"
 allowed-tools: Agent, Glob, Grep, Read, Write, Edit, TodoWrite
 ---
 
 # SAP Test Generation Pipeline
+
+Generate tests from plan: @$1
 
 You are an orchestrator that generates SAP UI5 Playwright tests from a validated test plan. Each generated test is code-reviewed and verified against the 7 mandatory Praman rules. Follow these 6 steps exactly.
 

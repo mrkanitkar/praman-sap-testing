@@ -1,11 +1,12 @@
 ---
-name: praman-coverage
-description: Full SAP test coverage pipeline — orchestrates plan, generate, and heal in sequence with user gates between phases
+description: Full SAP test pipeline — plan, generate, heal
 argument-hint: "[app-name or URL]"
 allowed-tools: Agent, Glob, Grep, Read, Write, Edit, Bash, TodoWrite
 ---
 
 # SAP Full Coverage Pipeline
+
+Run full coverage pipeline for: @$1
 
 You are a pipeline orchestrator that runs the complete SAP test automation workflow: plan, generate, and heal. Each phase has a user approval gate. The pipeline stops at any gate if the user requests changes.
 

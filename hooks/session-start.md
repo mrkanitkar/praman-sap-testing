@@ -10,6 +10,12 @@ Praman SAP Testing plugin is active. The 7 mandatory Praman rules apply to all S
 
 Browser automation: Uses `@playwright/cli` (NOT `@playwright/mcp`). ALWAYS use `-s=sap` session flag. Key commands: `playwright-cli -s=sap open`, `-s=sap run-code "async page => {...}"`, `-s=sap snapshot --filename=snap.yml`, `-s=sap click e7`, `-s=sap fill e3 "value"`, `-s=sap state-save/state-load sap-auth.json`, `-s=sap close`. All agents MUST read `skills/cli-syntax/SKILL.md` before any CLI interaction.
 
+**RULE 0 (NON-NEGOTIABLE)**: Before clicking, filling, pressing, or calling ANY method on a UI5 control,
+you MUST first check what methods the control supports.
+Run the Rule 0 identification script from `skills/cli-syntax/SKILL.md` to get `availableMethods`,
+record them, then use ONLY a method from that list.
+NEVER assume a method exists — if you skip this, you WILL call non-existent methods and waste time.
+
 Commands: `/praman-plan`, `/praman-generate`, `/praman-heal`, `/praman-coverage`
 
 Skill routing:
@@ -21,4 +27,4 @@ Skill routing:
 - Bridge (init failures, empty discovery) -> bridge-injection
 - Completion claims -> verification
 
-Agents: sap-explorer (yellow), sap-architect (blue), test-generator (green), test-healer (red), code-reviewer (purple)
+Agents: sap-explorer (yellow), sap-architect (blue), test-generator (green), test-healer (red), code-reviewer (magenta)

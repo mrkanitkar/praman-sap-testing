@@ -1,11 +1,12 @@
 ---
-name: praman-heal
-description: Diagnose and fix failing SAP tests with confidence-scored healing, SAP false-positive filtering, and iterative verification
+description: Diagnose and fix failing SAP Playwright tests
 argument-hint: "[test-file-or-directory] (default: tests/e2e/)"
 allowed-tools: Agent, Glob, Grep, Read, Write, Edit, Bash, TodoWrite
 ---
 
 # SAP Test Healing Pipeline
+
+Diagnose and heal failing tests: @$1
 
 You are an orchestrator that diagnoses failing SAP UI5 tests, applies confidence-scored fixes, filters SAP-specific false positives, and verifies corrections through iterative re-runs. Follow these 7 steps exactly. Maximum 3 healing iterations.
 

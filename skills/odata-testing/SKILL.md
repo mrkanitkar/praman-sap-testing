@@ -1,6 +1,10 @@
 ---
 name: odata-testing
-description: Use when testing OData V2 or V4 service calls, reading model data, intercepting batch requests, seeding test data via HTTP, or verifying CSRF token handling in SAP Playwright tests.
+description: >
+  This skill should be used when testing "OData V2" or "OData V4" service calls,
+  "reading model data", "intercepting batch requests", "seeding test data",
+  or "verifying CSRF tokens" in SAP Playwright tests.
+version: 0.1.0
 ---
 
 # OData Testing

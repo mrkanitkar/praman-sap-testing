@@ -1,6 +1,10 @@
 ---
 name: sap-authentication
-description: Use when implementing SAP login, IDP redirect chains, SSO configuration, or certificate-based authentication in Playwright tests. Covers basic form auth, BTP SAML2/IAS, Office 365 SSO, API keys, multi-tenant, and mTLS patterns.
+description: >
+  This skill should be used when implementing "SAP login", "IDP redirect chains",
+  "SSO configuration", "certificate-based authentication", or "BTP SAML2/IAS" in
+  Playwright tests. Covers basic form auth, Office 365 SSO, API keys, multi-tenant, and mTLS.
+version: 0.1.0
 ---
 
 # SAP Authentication

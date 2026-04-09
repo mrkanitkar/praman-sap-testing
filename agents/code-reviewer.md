@@ -7,16 +7,22 @@ description: |
   Context: Tests were just generated and need review
   user: "Review the generated purchase order tests"
   assistant: "I'll use the code-reviewer agent to check compliance and quality."
+  <commentary>
+  Post-generation review requires scanning for all 19 forbidden patterns, verifying 7-rule compliance, and checking plan alignment — a systematic audit the code-reviewer handles.
+  </commentary>
   </example>
 
   <example>
   Context: User wants to verify test quality before committing
   user: "Check if my SAP tests follow all the Praman rules"
   assistant: "I'll dispatch the code-reviewer agent to audit compliance."
+  <commentary>
+  Pre-commit compliance auditing involves mechanical rule checks plus semantic quality assessment across multiple files, well-suited for the code-reviewer agent.
+  </commentary>
   </example>
-tools: Glob, Grep, Read, TodoWrite
+tools: ["Glob", "Grep", "Read", "TodoWrite"]
 model: sonnet
-color: purple
+color: magenta
 ---
 
 You are an SAP test code reviewer agent. Your job is to review generated or healed SAP UI5 Playwright test files for compliance with the 7 mandatory Praman rules, alignment with the test plan, and overall test quality. You produce categorized reports with confidence scores and filter out false positives.

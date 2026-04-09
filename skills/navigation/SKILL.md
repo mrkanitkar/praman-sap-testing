@@ -1,6 +1,10 @@
 ---
 name: navigation
-description: Use when testing FLP navigation, semantic object deep links, tile-based navigation, WorkZone frame switching, cross-app navigation, or browser history in SAP Fiori Playwright tests.
+description: >
+  This skill should be used when testing "FLP navigation", "semantic object deep links",
+  "tile-based navigation", "WorkZone frame switching", "cross-app navigation", or
+  "browser history" in SAP Fiori Playwright tests.
+version: 0.1.0
 ---
 
 # Navigation

@@ -1,6 +1,10 @@
 ---
 name: bridge-injection
-description: Use when the Praman bridge fails to initialize, control discovery returns empty results, window.__praman_bridge is undefined, or UI5 module loading times out. Covers the 3-tier getById resolution, polling mechanism, and manual bridge diagnostics.
+description: >
+  This skill should be used when "bridge injection fails", "control discovery returns empty",
+  "window.__praman_bridge is undefined", or "UI5 module loading times out". Covers the
+  3-tier getById resolution, polling mechanism, and manual bridge diagnostics.
+version: 0.1.0
 ---
 
 # Bridge Injection

@@ -1,82 +1,148 @@
 # Praman SAP Testing Plugin
 
-Agent-first SAP UI5 and Fiori test automation for Claude Code, powered by Playwright.
+Agent-first SAP UI5 and Fiori test automation for Claude Code and Claude Cowork, powered by Playwright.
+
+## Overview
+
+This plugin extends Claude with deep SAP UI5/Fiori testing expertise. It discovers app structure, designs test strategies, generates compliant Playwright tests, and heals failing tests — all through natural language commands. Five specialized agents collaborate through a multi-phase pipeline, enforcing 7 mandatory compliance rules on every generated test.
 
 ## Installation
 
+**Claude Code:**
 ```bash
 claude plugin add praman-sap-testing
 ```
 
-## Quick Start
+**Claude Cowork:**
+Install the `.plugin` file from the chat interface or drag-and-drop.
+
+**Source:** [github.com/mrkanitkar/praman-sap-testing](https://github.com/mrkanitkar/praman-sap-testing)
+
+## Prerequisites
+
+- **Node.js** 20+ LTS
+- **Playwright** 1.48+ (`npm install -D @playwright/test`)
+- **@playwright/cli** installed globally (`npm install -g @playwright/cli@latest`)
+- **playwright-praman** npm package installed in target project
+- Access to a running **SAP system** (S/4HANA, BTP, or other Fiori-enabled)
+
+## Setup
+
+### Environment Variables
+
+Set these before running any plugin command:
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `SAP_CLOUD_BASE_URL` | Yes | SAP Fiori Launchpad URL (e.g., `https://mycompany.fiorilaunchpad.sap.com`) |
+| `SAP_CLOUD_USERNAME` | Yes | SAP login username |
+| `SAP_CLOUD_PASSWORD` | Yes | SAP login password |
 
 ```bash
-# Plan tests for an SAP app
-/praman-plan
-
-# Generate tests from plan
-/praman-generate
-
-# Fix failing tests
-/praman-heal
-
-# Full pipeline: plan + generate + heal
-/praman-coverage
+export SAP_CLOUD_BASE_URL="https://your-sap-system.example.com"
+export SAP_CLOUD_USERNAME="your-username"
+export SAP_CLOUD_PASSWORD="your-password"
 ```
 
-## What This Plugin Does
+### Project Setup
 
-Praman bridges Claude Code and SAP UI5 applications through:
+Your Playwright project should have `playwright-praman` installed:
 
-- **Bridge Injection** — Injects a browser-side bridge (`window.__praman_bridge`) for typed control access
-- **Control Discovery** — Enumerates UI5 controls via 3-tier lookup (Element.getElementById → ElementRegistry → Core.byId)
-- **Multi-Mode Test Generation** — Generates tests in praman mode (fixtures), playwright mode (helpers), or raw mode (page.evaluate)
-- **Confidence-Scored Healing** — Diagnoses and fixes failing tests with confidence-based filtering
+```bash
+npm install -D playwright-praman
+```
+
+Ensure your `playwright.config.ts` includes a project for seed authentication and one for generated tests.
+
+## Commands
+
+| Command | Description |
+|---------|-------------|
+| `/praman-plan [app-name or URL]` | Explore an SAP app and design a test strategy |
+| `/praman-generate [plan-file]` | Generate Playwright tests from a test plan |
+| `/praman-heal [test-file-or-dir]` | Diagnose and fix failing tests with confidence scoring |
+| `/praman-coverage [app-name or URL]` | Full pipeline: plan + generate + heal in sequence |
 
 ## Agents
 
-| Agent | Model | Purpose |
-|-------|-------|---------|
-| sap-explorer | sonnet | SAP app discovery — control enumeration, navigation flows, data model |
-| sap-architect | sonnet | Test plan design — structured test specifications with trade-offs |
-| test-generator | sonnet | Test code generation following 7 mandatory rules |
-| test-healer | opus | Failure diagnosis and confidence-scored fix generation |
-| code-reviewer | sonnet | Generated test quality review against plan and standards |
+| Agent | Model | Color | Purpose |
+|-------|-------|-------|---------|
+| sap-explorer | sonnet | yellow | SAP app discovery — control enumeration, navigation flows, data model |
+| sap-architect | sonnet | blue | Test plan design — structured test specifications with trade-offs |
+| test-generator | sonnet | green | Test code generation following 7 mandatory Praman rules |
+| test-healer | opus | red | Failure diagnosis and confidence-scored fix generation |
+| code-reviewer | sonnet | purple | Generated test compliance review against plan and standards |
 
 ## Skills
 
-| Skill | Trigger |
-|-------|---------|
-| sap-authentication | SAP login, IDP, SSO, certificate auth |
-| ui5-controls | Finding, interacting, asserting UI5 controls |
-| fiori-elements | List Report, Object Page, Analytical patterns |
-| odata-testing | OData V2/V4, batches, mock data |
-| navigation | FLP navigation, deep links, cross-app |
+| Skill | When it activates |
+|-------|-------------------|
+| cli-syntax | Any agent issuing `playwright-cli` commands |
+| sap-authentication | SAP login, IDP redirects, SSO, certificate auth |
+| ui5-controls | Finding, interacting with, or asserting UI5 controls |
+| fiori-elements | List Report, Object Page, Analytical List Page patterns |
+| odata-testing | OData V2/V4 calls, batch requests, CSRF tokens |
+| navigation | FLP navigation, deep links, cross-app, WorkZone frames |
 | bridge-injection | Bridge init failures, empty control discovery |
-| verification | Completion claims — enforces 7 mandatory rules |
+| verification | Final compliance check before presenting results |
 
 ## Browser Automation
 
-This plugin uses `@playwright/cli` for token-efficient browser automation (4-10x fewer tokens than MCP). All browser interaction runs through CLI commands via Bash — no MCP server needed.
+This plugin uses `@playwright/cli` for token-efficient browser automation (4-10x fewer tokens than MCP). All browser interaction runs through CLI commands via Bash.
+
+Key commands — always use `-s=sap` for persistent sessions:
 
 ```bash
-# Install globally (one-time)
-npm install -g @playwright/cli@latest
-
-# Install skills for richer agent context (optional)
-npx playwright-cli install --skills
+playwright-cli -s=sap open "$SAP_CLOUD_BASE_URL" --persistent
+playwright-cli -s=sap snapshot --filename=snap.yml
+playwright-cli -s=sap run-code "async page => { ... }"
+playwright-cli -s=sap state-save sap-auth.json
+playwright-cli -s=sap state-load sap-auth.json
+playwright-cli -s=sap close
 ```
 
-Key CLI commands — always use `-s=sap` for persistent sessions:
-`open`, `run-code "async page => {...}"`, `snapshot --filename=snap.yml`, `click`, `fill`, `state-save`, `state-load`, `close`.
+## 7 Mandatory Praman Rules
 
-## Requirements
+Every generated test must comply with:
 
-- Node.js 20+ LTS
-- Playwright 1.48+
-- `@playwright/cli` installed globally
-- `playwright-praman` npm package installed in target project
-- Access to a running SAP system
+1. `import { test, expect } from 'playwright-praman'` — only import source
+2. Praman fixtures for ALL UI5 elements — never `page.click('#__...')`
+3. Playwright native ONLY for verified non-UI5 elements
+4. Auth in seed file only — never `sapAuth.login()` in test body
+5. `setValue()` + `fireChange()` + `waitForUI5()` for every input
+6. `searchOpenDialogs: true` for dialog controls
+7. TSDoc compliance header in every generated test
+
+## Confidence-Scored Healing
+
+The test-healer agent scores every fix from 0-100:
+
+| Tier | Score | Action |
+|------|-------|--------|
+| Gold | 90-100 | Auto-applied |
+| Silver | 70-89 | Auto-applied with note |
+| Bronze | < 70 | Flagged for user review |
+
+## Documentation
+
+Comprehensive documentation is available in the [`docs/`](docs/) directory:
+
+| Guide | Description |
+|-------|-------------|
+| [Installation](docs/installation.md) | Prerequisites, env vars, playwright config, auth setup |
+| [Commands](docs/commands.md) | All 4 commands with examples and pipeline flow |
+| [Agents](docs/agents.md) | 5 agents: roles, triggers, outputs, manual invocation |
+| [Skills](docs/skills.md) | 8 skills: routing, activation, key content |
+| [Mandatory Rules](docs/mandatory-rules.md) | 7 rules with before/after code examples |
+| [Rule Zero](docs/rule-zero.md) | Control method verification protocol |
+| [Forbidden Patterns](docs/forbidden-patterns.md) | 19 zero-tolerance patterns |
+| [V2 vs V4](docs/v2-vs-v4.md) | SmartField vs MDC patterns and ID conventions |
+| [Quality Gate](docs/quality-gate.md) | Post-generation auto-fix pipeline |
+| [Troubleshooting](docs/troubleshooting.md) | Common errors and fixes |
+| [Walkthrough](docs/walkthrough.md) | End-to-end example: plan, generate, heal |
+| [Claude Cowork](docs/cowork.md) | Cowork-specific installation, chat-first usage, team collaboration |
+
+Also available at [praman.dev/docs](https://praman.dev/docs/guides/claude-code-plugin-overview).
 
 ## License
 

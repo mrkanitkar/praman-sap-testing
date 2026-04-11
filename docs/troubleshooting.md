@@ -16,7 +16,7 @@ Common issues when using the Praman SAP Testing plugin, organized by symptom.
 | HTTP 401 / redirect to login | Auth state expired | Re-run auth setup, regenerate `sap-auth.json` |
 | HTTP 403 on OData call | CSRF token missing or expired | Re-authenticate, check token handling |
 | `$batch` failure (HTTP 400) | OData payload validation error | Check field values match entity model |
-| `Command not found: /praman-plan` | Plugin not installed | Run `claude plugin add praman-sap-testing` |
+| `Command not found: /praman-plan` | Plugin not installed | Run `claude plugin install praman-sap-testing@praman-sap-testing` |
 | Empty control discovery | Bridge not ready, wrong page | Wait for bridge ready, navigate to app first |
 
 ## Bridge Injection Failures
@@ -279,7 +279,7 @@ claude plugin list
 If not listed, install:
 
 ```bash
-claude plugin add praman-sap-testing
+claude plugin install praman-sap-testing@praman-sap-testing
 ```
 
 ### Skills Not Loading

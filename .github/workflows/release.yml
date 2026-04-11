@@ -111,8 +111,11 @@ jobs:
           cd "$STAGING_DIR"
           zip -r "$DIST_DIR/$PLUGIN_NAME.plugin" . -x '*.DS_Store'
 
-          echo "Built Cowork: $DIST_DIR/$PLUGIN_NAME.plugin"
-          ls -lh "$DIST_DIR/$PLUGIN_NAME.plugin"
+          # Create .zip copy for Cowork upload compatibility
+          cp "$DIST_DIR/$PLUGIN_NAME.plugin" "$DIST_DIR/$PLUGIN_NAME.zip"
+
+          echo "Built Cowork: $DIST_DIR/$PLUGIN_NAME.plugin + .zip"
+          ls -lh "$DIST_DIR/$PLUGIN_NAME.plugin" "$DIST_DIR/$PLUGIN_NAME.zip"
 
       # ── Claude Code .tar.gz ──
       # Clean archive of the Claude Code plugin for offline/manual install.
@@ -298,12 +301,15 @@ jobs:
 
             ### Installation
 
-            **Claude Code & Cowork**
+            **Claude Code (CLI)**
+            ```bash
+            claude plugin marketplace add mrkanitkar/praman-sap-testing
+            claude plugin install praman-sap-testing@praman-sap-testing
             ```
-            /plugin marketplace add mrkanitkar/praman-sap-testing
-            /plugin install praman-sap-testing@mrkanitkar-praman-sap-testing
-            /reload-plugins
-            ```
+
+            **Claude Cowork (Desktop)**
+            Open Cowork → Customize → Browse plugins → search "praman-sap-testing" → Install.
+            For manual org upload, download `praman-sap-testing.zip` below.
 
             **Local Development**
             ```bash
@@ -321,7 +327,8 @@ jobs:
 
             | File | For |
             |------|-----|
-            | `praman-sap-testing.plugin` | Cowork (offline install) |
+            | `praman-sap-testing.zip` | Cowork org upload |
+            | `praman-sap-testing.plugin` | Cowork (alternate extension) |
             | `praman-sap-testing-claude-code.tar.gz` | Claude Code (offline install) |
 
             ### Prerequisites
@@ -330,6 +337,7 @@ jobs:
             - Environment variables: `SAP_CLOUD_BASE_URL`, `SAP_CLOUD_USERNAME`, `SAP_CLOUD_PASSWORD`
             - `@anthropic-ai/claude-code` (for Claude Code) or Claude Desktop (for Cowork)
           files: |
+            dist/praman-sap-testing.zip
             dist/praman-sap-testing.plugin
             dist/praman-sap-testing-claude-code.tar.gz
           draft: false

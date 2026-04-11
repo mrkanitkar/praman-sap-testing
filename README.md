@@ -10,27 +10,27 @@ This plugin extends Claude with deep SAP UI5/Fiori testing expertise. It discove
 
 ### Claude Code (CLI)
 
-**Step 1:** Add the marketplace (one-time):
-
 ```bash
-/plugin marketplace add mrkanitkar/praman-sap-testing
+# Add the marketplace (one-time)
+claude plugin marketplace add mrkanitkar/praman-sap-testing
+
+# Install the plugin
+claude plugin install praman-sap-testing@praman-sap-testing
 ```
 
-**Step 2:** Install the plugin:
-
-```bash
-/plugin install praman-sap-testing@mrkanitkar-praman-sap-testing
-```
-
-**Step 3:** Reload:
-
-```bash
-/reload-plugins
-```
+Verify it loaded — type `/praman-` in Claude Code and autocomplete should show 4 commands.
 
 ### Claude Cowork (Desktop App)
 
-Same steps — type the `/plugin` commands in the Cowork chat.
+1. Open Claude Desktop and switch to the **Cowork** tab
+2. Click **Customize** in the left sidebar
+3. Click **Browse plugins**
+4. Search for **praman-sap-testing** and click **Install**
+
+For organizations not on the public marketplace, an admin can upload the plugin
+via **Organization settings → Plugins → Add plugins → Upload a file**.
+Download `praman-sap-testing.zip` from the
+[latest release](https://github.com/mrkanitkar/praman-sap-testing/releases/latest).
 
 ### Local Development
 

@@ -32,17 +32,29 @@ If you skip the second step, `playwright-cli open` fails with `"Browser chromium
 
 ## Install the Plugin
 
-```bash
-claude plugin add praman-sap-testing
-```
-
-Verify it loaded:
+### Claude Code (CLI)
 
 ```bash
-claude /praman-plan --help
+# Add the marketplace (one-time)
+claude plugin marketplace add mrkanitkar/praman-sap-testing
+
+# Install the plugin
+claude plugin install praman-sap-testing@praman-sap-testing
 ```
 
-You should see the command description and argument hints.
+### Claude Cowork (Desktop App)
+
+1. Open Claude Desktop → **Cowork** tab
+2. Click **Customize** → **Browse plugins**
+3. Search for **praman-sap-testing** and click **Install**
+
+For manual org upload, download `praman-sap-testing.zip` from the
+[latest release](https://github.com/mrkanitkar/praman-sap-testing/releases/latest)
+and upload via **Organization settings → Plugins → Add plugins → Upload a file**.
+
+### Verify
+
+Type `/praman-` in Claude Code or Cowork and autocomplete should show 4 commands.
 
 ## Environment Variables
 

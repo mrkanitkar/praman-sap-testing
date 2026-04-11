@@ -30,7 +30,16 @@ bash scripts/package-cowork.sh
 
 ### Install in Cowork
 
-Drag-and-drop the `praman-sap-testing.plugin` file into the Cowork chat interface.
+1. Open Claude Desktop and switch to the **Cowork** tab
+2. Click **Customize** in the left sidebar
+3. Click **Browse plugins**
+4. Search for **praman-sap-testing** and click **Install**
+
+For organizations not on the public marketplace, an admin can upload the plugin:
+
+1. Download `praman-sap-testing.zip` from the [latest release](https://github.com/mrkanitkar/praman-sap-testing/releases/latest)
+2. Go to **Organization settings → Plugins → Add plugins → Upload a file**
+3. Select the downloaded `.zip` file
 
 Verify by asking: "What Praman agents and skills are available?"
 
@@ -78,7 +87,7 @@ The key advantage of Cowork over Code:
 | Aspect | Claude Code | Claude Cowork |
 |--------|-------------|---------------|
 | Interface | Terminal / CLI | Chat / conversational |
-| Installation | `claude plugin add` | Drag-and-drop .plugin |
+| Installation | `claude plugin install` via CLI | GUI: Customize → Browse plugins |
 | Invocation | Slash commands | Natural language |
 | Collaboration | Single user | Team sessions |
 | Generated tests | Identical | Identical |
@@ -96,7 +105,7 @@ See [mandatory-rules.md](mandatory-rules.md), [agents.md](agents.md), and [skill
 
 ## Troubleshooting
 
-**Plugin not loading**: Re-package with `bash scripts/package-cowork.sh` and verify the .plugin file contains `.claude-plugin/plugin.json`, `agents/`, `skills/`, `commands/`, and `CLAUDE.md`.
+**Plugin not loading**: Verify the plugin appears in Customize → Browse plugins. If uploading manually, ensure the file is a `.zip` (rename `.plugin` to `.zip` if needed). The zip must contain `.claude-plugin/plugin.json`, `agents/`, `skills/`, and `commands/` at the root level.
 
 **Agents not activating**: Be specific — say "Plan tests for Manage Purchase Orders" not just "help me test".
 

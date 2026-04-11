@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
-# Package the plugin as a .plugin file for Cowork distribution.
+# Package the Claude Code plugin as a .plugin file for Cowork distribution.
 #
-# This script builds a Cowork-optimized distribution from the same
-# source codebase used for the Claude Code plugin. It applies these
-# Cowork-specific transforms:
+# The repo IS the Claude Code plugin. This script transforms it into a
+# Cowork-compatible .plugin zip by:
 #
-#   1. Excludes CLAUDE.md (Claude Code convention, not needed in Cowork)
-#   2. Excludes docs/ directory (developer docs, not needed in Cowork)
-#   3. Excludes tests/ and scripts/ directories
-#   4. Removes empty .mcp.json if present
-#   5. Patches plugin.json: version → 0.1.0, removes author email
+#   1. Excluding Claude Code-specific files (CLAUDE.md, marketplace.json)
+#   2. Excluding dev-only files (docs/, tests/, scripts/, .github/)
+#   3. Removing empty .mcp.json
+#   4. Patching plugin.json: version from arg, removes author email
 #
 # The source files are NEVER modified. All transforms happen on a
 # temporary copy that is zipped into the .plugin file.
 #
-# Usage: bash scripts/package-cowork.sh
+# Usage:
+#   bash scripts/package-cowork.sh              # version from plugin.json
+#   bash scripts/package-cowork.sh 0.3.0        # explicit version
+#
 # Output: dist/praman-sap-testing.plugin
 
 set -euo pipefail
@@ -23,6 +24,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 DIST_DIR="$PLUGIN_DIR/dist"
 PLUGIN_NAME="praman-sap-testing"
+VERSION="${1:-}"
 STAGING_DIR="$(mktemp -d)"
 
 cleanup() {
@@ -30,29 +32,36 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "Building Cowork distribution..."
+# If no version arg, read from plugin.json
+if [ -z "$VERSION" ]; then
+  VERSION=$(python3 -c "import json; print(json.load(open('$PLUGIN_DIR/.claude-plugin/plugin.json'))['version'])")
+fi
+
+echo "Building Cowork distribution (v$VERSION)..."
 echo "  Source:  $PLUGIN_DIR"
 echo "  Output:  $DIST_DIR/$PLUGIN_NAME.plugin"
 echo ""
 
-# --- Step 1: Copy source to staging, excluding Cowork-irrelevant files ---
+# --- Step 1: Copy source to staging ---
+# Exclude Claude Code-specific and dev-only files
 rsync -a \
   --exclude='.git' \
   --exclude='.gitignore' \
   --exclude='.DS_Store' \
   --exclude='CLAUDE.md' \
+  --exclude='.claude-plugin/marketplace.json' \
   --exclude='docs/' \
   --exclude='tests/' \
   --exclude='scripts/' \
   --exclude='dist/' \
+  --exclude='.github/' \
   "$PLUGIN_DIR/" "$STAGING_DIR/"
 
-echo "  [1/4] Copied source to staging (excluded CLAUDE.md, docs/, tests/, scripts/)"
+echo "  [1/4] Copied source (excluded CLAUDE.md, marketplace.json, docs/, tests/, scripts/, .github/)"
 
-# --- Step 2: Remove empty .mcp.json if it only contains empty mcpServers ---
+# --- Step 2: Remove empty .mcp.json ---
 MCP_FILE="$STAGING_DIR/.mcp.json"
 if [ -f "$MCP_FILE" ]; then
-  # Check if mcpServers is empty (only whitespace and empty braces)
   if python3 -c "
 import json, sys
 with open('$MCP_FILE') as f:
@@ -71,7 +80,7 @@ else
   echo "  [2/4] No .mcp.json found (skipped)"
 fi
 
-# --- Step 3: Patch plugin.json for Cowork conventions ---
+# --- Step 3: Patch plugin.json ---
 PLUGIN_JSON="$STAGING_DIR/.claude-plugin/plugin.json"
 if [ -f "$PLUGIN_JSON" ]; then
   python3 -c "
@@ -80,20 +89,24 @@ import json
 with open('$PLUGIN_JSON', 'r') as f:
     data = json.load(f)
 
-# Cowork convention: start at 0.1.0
-data['version'] = '0.1.0'
+data['version'] = '$VERSION'
 
 # Remove email from author (privacy for distribution)
 if isinstance(data.get('author'), dict):
     data['author'].pop('email', None)
 
+# Remove mcpServers path if .mcp.json was removed
+import os
+if not os.path.exists('$STAGING_DIR/.mcp.json'):
+    data.pop('mcpServers', None)
+
 with open('$PLUGIN_JSON', 'w') as f:
     json.dump(data, f, indent=2)
     f.write('\n')
 "
-  echo "  [3/4] Patched plugin.json (version=0.1.0, removed author email)"
+  echo "  [3/4] Patched plugin.json (version=$VERSION, removed email)"
 else
-  echo "  [3/4] WARNING: plugin.json not found at expected path"
+  echo "  [3/4] WARNING: plugin.json not found"
 fi
 
 # --- Step 4: Create .plugin zip ---
@@ -113,4 +126,4 @@ echo ""
 echo "Done! Cowork plugin: $DIST_DIR/$PLUGIN_NAME.plugin"
 echo ""
 echo "Contents:"
-unzip -l "$DIST_DIR/$PLUGIN_NAME.plugin" | grep -v "^Archive\|^  Length\|^--------\|files$" | head -30
+unzip -l "$DIST_DIR/$PLUGIN_NAME.plugin" | grep -v "^Archive\|^  Length\|^--------\|files$" | head -40

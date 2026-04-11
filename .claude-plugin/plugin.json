@@ -9,5 +9,10 @@
   "homepage": "https://github.com/mrkanitkar/praman-sap-testing",
   "repository": "https://github.com/mrkanitkar/praman-sap-testing",
   "license": "Apache-2.0",
-  "keywords": ["sap", "ui5", "fiori", "playwright", "testing", "e2e", "automation"]
+  "keywords": ["sap", "ui5", "fiori", "playwright", "testing", "e2e", "automation"],
+  "skills": "./skills/",
+  "commands": ["./commands/"],
+  "agents": "./agents/",
+  "hooks": "./hooks/hooks.json",
+  "mcpServers": "./.mcp.json"
 }

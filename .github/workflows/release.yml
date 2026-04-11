@@ -1,11 +1,14 @@
 # .github/workflows/release.yml
-# Builds TWO distribution artifacts and publishes them as a GitHub Release:
-#   1. praman-sap-testing.plugin        — Cowork (Claude Desktop drag-and-drop)
-#   2. praman-sap-testing-claude-code.tar.gz — Claude Code (CLI plugin)
+# One repo, two distributions:
+#   1. praman-sap-testing.plugin            — Cowork (.plugin zip)
+#   2. praman-sap-testing-claude-code.tar.gz — Claude Code (.tar.gz)
 #
-# Trigger: push a version tag like v0.1.0, v0.2.0, etc.
-#   git tag v0.2.0
-#   git push origin v0.2.0
+# The repo IS the Claude Code plugin. The Cowork .plugin is derived from it
+# by excluding Claude Code-specific files and adding CONNECTORS.md.
+#
+# Trigger: push a version tag like v0.3.0
+#   git tag v0.3.0
+#   git push origin v0.3.0
 
 name: Release
 
@@ -51,6 +54,11 @@ jobs:
         run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
       # ── Cowork .plugin ──
+      # Derived from Claude Code plugin source with these transforms:
+      #   - Excludes CLAUDE.md (Claude Code convention)
+      #   - Excludes marketplace.json (repo-as-marketplace, not needed in zip)
+      #   - Removes empty .mcp.json
+      #   - Removes mcpServers path from plugin.json if .mcp.json removed
       - name: Build Cowork .plugin
         run: |
           set -euo pipefail
@@ -65,6 +73,7 @@ jobs:
             --exclude='.gitignore' \
             --exclude='.DS_Store' \
             --exclude='CLAUDE.md' \
+            --exclude='.claude-plugin/marketplace.json' \
             --exclude='docs/' \
             --exclude='tests/' \
             --exclude='scripts/' \
@@ -73,13 +82,14 @@ jobs:
             ./ "$STAGING_DIR/"
 
           # Remove empty .mcp.json
+          MCP_REMOVED=false
           if [ -f "$STAGING_DIR/.mcp.json" ]; then
             python3 -c "
           import json, sys
           with open('$STAGING_DIR/.mcp.json') as f:
               data = json.load(f)
           sys.exit(0 if not data.get('mcpServers', {}) else 1)
-          " && rm "$STAGING_DIR/.mcp.json" && echo "Removed empty .mcp.json" || echo "Kept .mcp.json"
+          " && rm "$STAGING_DIR/.mcp.json" && MCP_REMOVED=true && echo "Removed empty .mcp.json" || echo "Kept .mcp.json"
           fi
 
           # Patch plugin.json
@@ -91,6 +101,8 @@ jobs:
           data['version'] = '${{ steps.version.outputs.version }}'
           if isinstance(data.get('author'), dict):
               data['author'].pop('email', None)
+          if $MCP_REMOVED:
+              data.pop('mcpServers', None)
           with open(path, 'w') as f:
               json.dump(data, f, indent=2)
               f.write('\n')
@@ -103,6 +115,9 @@ jobs:
           ls -lh "$DIST_DIR/$PLUGIN_NAME.plugin"
 
       # ── Claude Code .tar.gz ──
+      # Clean archive of the Claude Code plugin for offline/manual install.
+      # Keeps CLAUDE.md, marketplace.json, .mcp.json (Claude Code needs these).
+      # Excludes CONNECTORS.md (Cowork-specific).
       - name: Build Claude Code .tar.gz
         run: |
           set -euo pipefail
@@ -148,27 +163,45 @@ jobs:
       - name: Verify Cowork .plugin
         run: |
           echo "=== Cowork .plugin contents ==="
-          unzip -l dist/praman-sap-testing.plugin | head -40
+          unzip -l dist/praman-sap-testing.plugin
 
           FAIL=0
+
+          # Must NOT have Claude Code-specific files
           if unzip -l dist/praman-sap-testing.plugin | grep -q 'CLAUDE.md'; then
             echo "FAIL: CLAUDE.md should not be in Cowork package"; FAIL=1
           else
             echo "PASS: No CLAUDE.md"
           fi
 
+          if unzip -l dist/praman-sap-testing.plugin | grep -q 'marketplace.json'; then
+            echo "FAIL: marketplace.json should not be in Cowork package"; FAIL=1
+          else
+            echo "PASS: No marketplace.json"
+          fi
+
+          # Must NOT have dev files
           if unzip -l dist/praman-sap-testing.plugin | grep -q ' docs/'; then
             echo "FAIL: docs/ should not be in Cowork package"; FAIL=1
           else
             echo "PASS: No docs/"
           fi
 
+          # Must have Cowork-specific files
           if unzip -l dist/praman-sap-testing.plugin | grep -q 'CONNECTORS.md'; then
             echo "PASS: CONNECTORS.md present"
           else
             echo "FAIL: CONNECTORS.md missing"; FAIL=1
           fi
 
+          # Must have plugin core
+          if unzip -l dist/praman-sap-testing.plugin | grep -q 'plugin.json'; then
+            echo "PASS: plugin.json present"
+          else
+            echo "FAIL: plugin.json missing"; FAIL=1
+          fi
+
+          # Version must match tag
           VERSION=$(unzip -p dist/praman-sap-testing.plugin .claude-plugin/plugin.json | python3 -c "import json,sys; print(json.load(sys.stdin)['version'])")
           EXPECTED="${GITHUB_REF_NAME#v}"
           if [ "$VERSION" = "$EXPECTED" ]; then
@@ -177,33 +210,56 @@ jobs:
             echo "FAIL: Version $VERSION does not match tag $EXPECTED"; FAIL=1
           fi
 
+          # Component paths must be declared
+          python3 -c "
+          import json, sys
+          data = json.loads('''$(unzip -p dist/praman-sap-testing.plugin .claude-plugin/plugin.json)''')
+          for field in ['skills', 'commands', 'agents', 'hooks']:
+              if field in data:
+                  print(f'PASS: {field} path declared')
+              else:
+                  print(f'FAIL: {field} path missing')
+                  sys.exit(1)
+          "
+          FAIL=$((FAIL + $?))
+
           exit $FAIL
 
       - name: Verify Claude Code .tar.gz
         run: |
           echo "=== Claude Code .tar.gz contents ==="
-          tar -tzf dist/praman-sap-testing-claude-code.tar.gz | head -40
+          tar -tzf dist/praman-sap-testing-claude-code.tar.gz
 
           FAIL=0
+
+          # Must NOT have Cowork-specific files
           if tar -tzf dist/praman-sap-testing-claude-code.tar.gz | grep -q 'CONNECTORS.md'; then
             echo "FAIL: CONNECTORS.md should not be in Claude Code package"; FAIL=1
           else
             echo "PASS: No CONNECTORS.md"
           fi
 
+          # Must have Claude Code-specific files
           if tar -tzf dist/praman-sap-testing-claude-code.tar.gz | grep -q 'CLAUDE.md'; then
             echo "PASS: CLAUDE.md present"
           else
             echo "FAIL: CLAUDE.md missing"; FAIL=1
           fi
 
+          if tar -tzf dist/praman-sap-testing-claude-code.tar.gz | grep -q 'marketplace.json'; then
+            echo "PASS: marketplace.json present"
+          else
+            echo "FAIL: marketplace.json missing"; FAIL=1
+          fi
+
+          # Must have plugin core
           if tar -tzf dist/praman-sap-testing-claude-code.tar.gz | grep -q '.claude-plugin/plugin.json'; then
             echo "PASS: plugin.json present"
           else
             echo "FAIL: plugin.json missing"; FAIL=1
           fi
 
-          # Extract and check version
+          # Version must match tag
           TMPDIR=$(mktemp -d)
           tar -xzf dist/praman-sap-testing-claude-code.tar.gz -C "$TMPDIR"
           VERSION=$(python3 -c "import json; print(json.load(open('$TMPDIR/.claude-plugin/plugin.json'))['version'])")
@@ -213,8 +269,21 @@ jobs:
           else
             echo "FAIL: Version $VERSION does not match tag $EXPECTED"; FAIL=1
           fi
-          rm -rf "$TMPDIR"
 
+          # Component paths must be declared
+          python3 -c "
+          import json, sys
+          data = json.load(open('$TMPDIR/.claude-plugin/plugin.json'))
+          for field in ['skills', 'commands', 'agents', 'hooks', 'mcpServers']:
+              if field in data:
+                  print(f'PASS: {field} path declared')
+              else:
+                  print(f'FAIL: {field} path missing')
+                  sys.exit(1)
+          "
+          FAIL=$((FAIL + $?))
+
+          rm -rf "$TMPDIR"
           exit $FAIL
 
       # ── Publish ──
@@ -229,25 +298,31 @@ jobs:
 
             ### Installation
 
-            **Claude Code (CLI)**
-            ```bash
-            claude plugin add praman-sap-testing
+            **Claude Code & Cowork**
             ```
-            Or install from the tarball:
-            1. Download `praman-sap-testing-claude-code.tar.gz` below
-            2. Extract to your preferred plugin directory
-            3. Run `claude plugin add /path/to/extracted/folder`
+            /plugin marketplace add mrkanitkar/praman-sap-testing
+            /plugin install praman-sap-testing@mrkanitkar-praman-sap-testing
+            /reload-plugins
+            ```
 
-            **Cowork (Desktop App)**
-            1. Download `praman-sap-testing.plugin` below
-            2. In Claude Desktop → Settings → Plugins → Install from file
-            3. Select the downloaded `.plugin` file
+            **Local Development**
+            ```bash
+            git clone https://github.com/mrkanitkar/praman-sap-testing.git
+            claude --plugin-dir ./praman-sap-testing
+            ```
 
             ### What's Included
 
             - **4 commands**: `/praman-plan`, `/praman-generate`, `/praman-heal`, `/praman-coverage`
             - **5 agents**: sap-explorer, sap-architect, test-generator, test-healer, code-reviewer
             - **8 skills**: CLI syntax, verification, UI5 controls, Fiori Elements, OData, auth, navigation, bridge injection
+
+            ### Downloads
+
+            | File | For |
+            |------|-----|
+            | `praman-sap-testing.plugin` | Cowork (offline install) |
+            | `praman-sap-testing-claude-code.tar.gz` | Claude Code (offline install) |
 
             ### Prerequisites
 

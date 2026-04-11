@@ -5,7 +5,7 @@ This walkthrough takes you from zero to passing tests on a "Manage Purchase Orde
 ## Prerequisites
 
 Before starting, ensure:
-- Plugin installed: `claude plugin add praman-sap-testing`
+- Plugin installed (see [Installation](installation.md))
 - Environment variables set in `.env.test` (see [Installation](installation.md))
 - `@playwright/cli` installed globally
 - Auth state saved in `sap-auth.json` (see [Installation](installation.md#auth-state-setup))

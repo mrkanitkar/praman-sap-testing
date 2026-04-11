@@ -120,10 +120,17 @@ zip -r "$DIST_DIR/$PLUGIN_NAME.plugin" . \
 
 FILE_SIZE="$(du -h "$DIST_DIR/$PLUGIN_NAME.plugin" | cut -f1)"
 FILE_COUNT="$(unzip -l "$DIST_DIR/$PLUGIN_NAME.plugin" | tail -1 | awk '{print $2}')"
-echo "  [4/4] Created $PLUGIN_NAME.plugin ($FILE_SIZE, $FILE_COUNT files)"
+echo "  [4/5] Created $PLUGIN_NAME.plugin ($FILE_SIZE, $FILE_COUNT files)"
+
+# --- Step 5: Create .zip copy for Cowork upload compatibility ---
+# Cowork's upload dialog accepts .zip but not .plugin (anthropics/claude-code#28337)
+cp "$DIST_DIR/$PLUGIN_NAME.plugin" "$DIST_DIR/$PLUGIN_NAME.zip"
+echo "  [5/5] Created $PLUGIN_NAME.zip (copy for Cowork upload)"
 
 echo ""
-echo "Done! Cowork plugin: $DIST_DIR/$PLUGIN_NAME.plugin"
+echo "Done! Cowork plugin:"
+echo "  $DIST_DIR/$PLUGIN_NAME.plugin  (standard)"
+echo "  $DIST_DIR/$PLUGIN_NAME.zip     (for Cowork upload)"
 echo ""
 echo "Contents:"
 unzip -l "$DIST_DIR/$PLUGIN_NAME.plugin" | grep -v "^Archive\|^  Length\|^--------\|files$" | head -40

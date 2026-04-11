@@ -54,7 +54,7 @@ body:
       description: Please describe accurately how we can reproduce/verify the bug.
       placeholder: |
         Example steps (replace with your own):
-        1. Install plugin: claude plugin add praman-sap-testing
+        1. Install plugin: claude plugin install praman-sap-testing@praman-sap-testing
         2. Run: /praman-plan "My SAP App"
         3. Agent fails with error...
     validations:

@@ -81,27 +81,27 @@ jobs:
             --exclude='.github/' \
             ./ "$STAGING_DIR/"
 
-          # Remove empty .mcp.json
-          MCP_REMOVED=false
+          # Remove empty .mcp.json and track removal
+          MCP_REMOVED=0
           if [ -f "$STAGING_DIR/.mcp.json" ]; then
             python3 -c "
           import json, sys
           with open('$STAGING_DIR/.mcp.json') as f:
               data = json.load(f)
           sys.exit(0 if not data.get('mcpServers', {}) else 1)
-          " && rm "$STAGING_DIR/.mcp.json" && MCP_REMOVED=true && echo "Removed empty .mcp.json" || echo "Kept .mcp.json"
+          " && rm "$STAGING_DIR/.mcp.json" && MCP_REMOVED=1 && echo "Removed empty .mcp.json" || echo "Kept .mcp.json"
           fi
 
           # Patch plugin.json
           python3 -c "
-          import json
+          import json, os
           path = '$STAGING_DIR/.claude-plugin/plugin.json'
           with open(path, 'r') as f:
               data = json.load(f)
           data['version'] = '${{ steps.version.outputs.version }}'
           if isinstance(data.get('author'), dict):
               data['author'].pop('email', None)
-          if $MCP_REMOVED:
+          if int('$MCP_REMOVED'):
               data.pop('mcpServers', None)
           with open(path, 'w') as f:
               json.dump(data, f, indent=2)

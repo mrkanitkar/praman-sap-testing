@@ -8,13 +8,38 @@ This plugin extends Claude with deep SAP UI5/Fiori testing expertise. It discove
 
 ## Installation
 
-**Claude Code:**
+### Claude Code (CLI)
+
+**Step 1:** Add the marketplace (one-time):
+
 ```bash
-claude plugin add praman-sap-testing
+/plugin marketplace add mrkanitkar/praman-sap-testing
 ```
 
-**Claude Cowork:**
-Install the `.plugin` file from the chat interface or drag-and-drop.
+**Step 2:** Install the plugin:
+
+```bash
+/plugin install praman-sap-testing@mrkanitkar-praman-sap-testing
+```
+
+**Step 3:** Reload:
+
+```bash
+/reload-plugins
+```
+
+### Claude Cowork (Desktop App)
+
+Same steps — type the `/plugin` commands in the Cowork chat.
+
+### Local Development
+
+Test from a local clone without installing:
+
+```bash
+git clone https://github.com/mrkanitkar/praman-sap-testing.git
+claude --plugin-dir ./praman-sap-testing
+```
 
 **Source:** [github.com/mrkanitkar/praman-sap-testing](https://github.com/mrkanitkar/praman-sap-testing)
 
@@ -71,7 +96,7 @@ Ensure your `playwright.config.ts` includes a project for seed authentication an
 | sap-architect | sonnet | blue | Test plan design — structured test specifications with trade-offs |
 | test-generator | sonnet | green | Test code generation following 7 mandatory Praman rules |
 | test-healer | opus | red | Failure diagnosis and confidence-scored fix generation |
-| code-reviewer | sonnet | purple | Generated test compliance review against plan and standards |
+| code-reviewer | sonnet | magenta | Generated test compliance review against plan and standards |
 
 ## Skills
 

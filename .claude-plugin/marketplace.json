@@ -1,0 +1,12 @@
+{
+  "plugins": [
+    {
+      "name": "praman-sap-testing",
+      "description": "Agent-first SAP UI5 and Fiori test automation with Playwright. Multi-agent pipeline for discovery, test planning, generation, and self-healing.",
+      "version": "1.0.0",
+      "source": ".",
+      "homepage": "https://github.com/mrkanitkar/praman-sap-testing",
+      "keywords": ["sap", "ui5", "fiori", "playwright", "testing", "e2e", "automation"]
+    }
+  ]
+}

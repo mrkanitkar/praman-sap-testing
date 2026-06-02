@@ -27,8 +27,8 @@ Run this script to check if the element is a UI5 control and enumerate its metho
 playwright-cli -s=sap run-code "async page => {
   return await page.evaluate((selector) => {
     try {
-      // Try direct ElementRegistry lookup first
-      let ctrl = sap.ui.core.ElementRegistry.get(selector);
+      // Try sap.ui.require('sap/ui/core/ElementRegistry') lookup first
+      let ctrl = sap.ui.require('sap/ui/core/ElementRegistry').get(selector);
       if (ctrl) {
         const type = ctrl.getMetadata().getName();
         const methods = ['press', 'firePress', 'setValue', 'getValue', 'getText',
@@ -44,7 +44,7 @@ playwright-cli -s=sap run-code "async page => {
       if (!el) return { found: false, selector };
       const ui5Id = el.getAttribute('data-sap-ui') || el.closest('[data-sap-ui]')?.getAttribute('data-sap-ui');
       if (ui5Id) {
-        ctrl = sap.ui.core.ElementRegistry.get(ui5Id);
+        ctrl = sap.ui.require('sap/ui/core/ElementRegistry').get(ui5Id);
         if (ctrl) {
           const type = ctrl.getMetadata().getName();
           const methods = ['press', 'firePress', 'setValue', 'getValue', 'getText',
@@ -107,7 +107,7 @@ This is the most common Rule 0 failure. Here's the correct approach:
 # Step 1: Identify
 playwright-cli -s=sap run-code "async page => {
   return await page.evaluate((id) => {
-    const ctrl = sap.ui.core.ElementRegistry.get(id);
+    const ctrl = sap.ui.require('sap/ui/core/ElementRegistry').get(id);
     if (!ctrl) return { error: 'not found' };
     const type = ctrl.getMetadata().getName();
     const methods = ['press', 'firePress', 'fireSelect', 'setSelected', 'getKey'];
@@ -132,7 +132,7 @@ playwright-cli -s=sap run-code "async page => {
 # Step 3: Interact — use fireSelect, NOT press
 playwright-cli -s=sap run-code "async page => {
   return await page.evaluate((id) => {
-    const ctrl = sap.ui.core.ElementRegistry.get(id);
+    const ctrl = sap.ui.require('sap/ui/core/ElementRegistry').get(id);
     ctrl.fireSelect();
     return { success: true };
   }, 'application--iconTabBar-filter1');

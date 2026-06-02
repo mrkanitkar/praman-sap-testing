@@ -103,7 +103,7 @@ If pre-built scripts are unavailable, use inline discovery:
 playwright-cli -s=sap run-code "async page => {
   return await page.evaluate(() => {
     try {
-      const registry = sap.ui.core.ElementRegistry.all();
+      const registry = sap.ui.require('sap/ui/core/ElementRegistry').all();
       const controls = [];
 
       for (const id of Object.keys(registry)) {
@@ -125,7 +125,7 @@ playwright-cli -s=sap run-code "async page => {
         const innerControls = [];
         if (type.includes('SmartField')) {
           ['-input', '-comboBoxEdit', '-picker', '-inner'].forEach(suffix => {
-            const inner = sap.ui.core.ElementRegistry.get(id + suffix);
+            const inner = sap.ui.require('sap/ui/core/ElementRegistry').get(id + suffix);
             if (inner) innerControls.push({ id: id + suffix, type: inner.getMetadata().getName() });
           });
         }
@@ -186,7 +186,7 @@ playwright-cli -s=sap run-code "async page => {
         }
       } catch(e) {}
 
-      const registry = sap.ui.core.ElementRegistry.all();
+      const registry = sap.ui.require('sap/ui/core/ElementRegistry').all();
       for (const id of Object.keys(registry)) {
         const ctrl = registry[id];
         if (!ctrl) continue;
@@ -218,7 +218,7 @@ playwright-cli -s=sap run-code "async page => {
 playwright-cli -s=sap run-code "async page => {
   return await page.evaluate(() => {
     try {
-      const registry = sap.ui.core.ElementRegistry.all();
+      const registry = sap.ui.require('sap/ui/core/ElementRegistry').all();
       const mdcFields = [];
       const mdcValueHelps = [];
       const mdcTables = [];
@@ -258,8 +258,8 @@ playwright-cli -s=sap run-code "async page => {
       const dialogId = inputId + '-valueHelpDialog';
       const tableId = dialogId + '-table';
 
-      const dialog = sap.ui.core.ElementRegistry.get(dialogId);
-      const table = sap.ui.core.ElementRegistry.get(tableId);
+      const dialog = sap.ui.require('sap/ui/core/ElementRegistry').get(dialogId);
+      const table = sap.ui.require('sap/ui/core/ElementRegistry').get(tableId);
 
       if (!dialog || !table) {
         return {
@@ -327,7 +327,7 @@ playwright-cli -s=sap run-code "async page => {
 
       const ui5Id = el.getAttribute('data-sap-ui') || el.closest('[data-sap-ui]')?.getAttribute('data-sap-ui');
       if (ui5Id) {
-        const ctrl = sap.ui.core.ElementRegistry.get(ui5Id);
+        const ctrl = sap.ui.require('sap/ui/core/ElementRegistry').get(ui5Id);
         return {
           found: true, isUI5: true,
           controlId: ui5Id,
@@ -385,7 +385,7 @@ Map the application's navigation structure and data flows.
    playwright-cli -s=sap run-code "async page => {
      return await page.evaluate((controlId) => {
        try {
-         const ctrl = sap.ui.core.ElementRegistry.get(controlId);
+         const ctrl = sap.ui.require('sap/ui/core/ElementRegistry').get(controlId);
          if (!ctrl) return { error: 'Control not found', controlId };
          const b = ctrl.getBinding('value');
          return { path: b?.getPath(), model: b?.getModel()?.sServiceUrl, mode: b?.getBindingMode?.() };

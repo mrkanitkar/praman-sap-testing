@@ -23,8 +23,8 @@ You are NOT allowed to skip this step. You are NOT allowed to assume you know th
 playwright-cli -s=sap run-code "async page => {
   return await page.evaluate((selector) => {
     try {
-      // Try direct ElementRegistry lookup first
-      let ctrl = sap.ui.core.ElementRegistry.get(selector);
+      // Try sap.ui.require('sap/ui/core/ElementRegistry') lookup first
+      let ctrl = sap.ui.require('sap/ui/core/ElementRegistry').get(selector);
       if (ctrl) {
         const type = ctrl.getMetadata().getName();
         const methods = ['press', 'firePress', 'setValue', 'getValue', 'getText',
@@ -40,7 +40,7 @@ playwright-cli -s=sap run-code "async page => {
       if (!el) return { found: false, selector };
       const ui5Id = el.getAttribute('data-sap-ui') || el.closest('[data-sap-ui]')?.getAttribute('data-sap-ui');
       if (ui5Id) {
-        ctrl = sap.ui.core.ElementRegistry.get(ui5Id);
+        ctrl = sap.ui.require('sap/ui/core/ElementRegistry').get(ui5Id);
         if (ctrl) {
           const type = ctrl.getMetadata().getName();
           const methods = ['press', 'firePress', 'setValue', 'getValue', 'getText',
@@ -197,7 +197,7 @@ Inside `run-code`, you are in Node.js context. Browser globals (`sap`, `document
 # CORRECT — browser APIs inside page.evaluate()
 playwright-cli -s=sap run-code "async page => {
   return await page.evaluate(() => {
-    const registry = sap.ui.core.ElementRegistry.all();
+    const registry = sap.ui.require('sap/ui/core/ElementRegistry').all();
     return Object.keys(registry).length;
   });
 }"
@@ -262,7 +262,7 @@ npx playwright-praman capabilities --agent
 
 ## UI5 1.142+ Compatibility
 
-In UI5 1.142+, `sap.ui.getCore().mElements` is **undefined**. Always use `ElementRegistry`:
+In UI5 1.142+, `sap.ui.getCore().mElements` is **undefined**. Always use `sap.ui.require('sap/ui/core/ElementRegistry')`:
 
 ```bash
 # WRONG — mElements is undefined in UI5 1.142+
@@ -270,10 +270,10 @@ playwright-cli -s=sap run-code "async page => {
   return await page.evaluate(() => Object.keys(sap.ui.getCore().mElements));
 }"
 
-# CORRECT — Use ElementRegistry
+# CORRECT — Use sap.ui.require('sap/ui/core/ElementRegistry')
 playwright-cli -s=sap run-code "async page => {
   return await page.evaluate(() => {
-    const registry = sap.ui.core.ElementRegistry.all();
+    const registry = sap.ui.require('sap/ui/core/ElementRegistry').all();
     return Object.keys(registry).slice(0, 20).map(id => ({
       id,
       type: registry[id].getMetadata().getName()

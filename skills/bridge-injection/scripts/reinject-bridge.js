@@ -14,10 +14,13 @@
         const el = sap.ui.core.Element.getElementById(id);
         if (el) return el;
       }
-      // Tier 2: ElementRegistry.get (UI5 1.67+)
-      if (sap?.ui?.core?.ElementRegistry?.get) {
-        const el = sap.ui.core.ElementRegistry.get(id);
-        if (el) return el;
+      // Tier 2: ElementRegistry via sap.ui.require (UI5 1.67+)
+      if (sap?.ui?.require) {
+        const ER = sap.ui.require('sap/ui/core/ElementRegistry');
+        if (ER?.get) {
+          const el = ER.get(id);
+          if (el) return el;
+        }
       }
       // Tier 3: Core.byId (all versions)
       if (sap?.ui?.getCore) {

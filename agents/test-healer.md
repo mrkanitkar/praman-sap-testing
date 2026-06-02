@@ -93,7 +93,7 @@ playwright-cli -s=sap run-code "async page => {
 playwright-cli -s=sap run-code "async page => {
   return await page.evaluate((controlId) => {
     try {
-      const ctrl = sap.ui.core.ElementRegistry.get(controlId);
+      const ctrl = sap.ui.require('sap/ui/core/ElementRegistry').get(controlId);
       return {
         exists: !!ctrl,
         visible: ctrl?.getVisible?.(),
@@ -110,7 +110,7 @@ playwright-cli -s=sap run-code "async page => {
 playwright-cli -s=sap run-code "async page => {
   return await page.evaluate((expectedType) => {
     try {
-      const registry = sap.ui.core.ElementRegistry.all();
+      const registry = sap.ui.require('sap/ui/core/ElementRegistry').all();
       return Object.values(registry)
         .filter(c => c.getMetadata().getName() === expectedType)
         .slice(0, 20)
@@ -164,7 +164,7 @@ playwright-cli -s=sap run-code "async page => {
         }
       } catch(e) {}
 
-      const registry = sap.ui.core.ElementRegistry.all();
+      const registry = sap.ui.require('sap/ui/core/ElementRegistry').all();
       for (const id of Object.keys(registry)) {
         const ctrl = registry[id];
         if (!ctrl) continue;

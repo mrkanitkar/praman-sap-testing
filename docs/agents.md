@@ -41,7 +41,7 @@ User → /praman-coverage
 **What it does**:
 1. Opens the SAP system in a persistent browser session
 2. Authenticates (or restores saved auth state)
-3. Enumerates all UI5 controls via `sap.ui.core.ElementRegistry`
+3. Enumerates all UI5 controls via `sap.ui.require('sap/ui/core/ElementRegistry')`
 4. Detects V2 (Smart controls) vs V4 (MDC controls)
 5. Maps navigation flows (FLP tiles, list-to-detail, dialogs)
 6. Inspects value help dialogs (columns, entity sets, sample data)

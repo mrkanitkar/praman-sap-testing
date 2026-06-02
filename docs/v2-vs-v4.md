@@ -25,7 +25,7 @@ playwright-cli -s=sap run-code "async page => {
     } catch(e) {}
 
     // Check control types
-    const registry = sap.ui.core.ElementRegistry.all();
+    const registry = sap.ui.require('sap/ui/core/ElementRegistry').all();
     for (const id of Object.keys(registry)) {
       const type = registry[id]?.getMetadata?.().getName() || '';
       if (type.indexOf('sap.ui.comp') === 0) hasSmartControls = true;

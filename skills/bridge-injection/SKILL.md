@@ -30,7 +30,7 @@ The bridge is idempotent -- it checks `window.__praman_ready` before re-initiali
 Control lookup by ID uses three tiers for maximum UI5 version compatibility:
 
 1. **Tier 1**: `sap.ui.core.Element.getElementById(id)` -- UI5 1.120+ (new API)
-2. **Tier 2**: `sap.ui.core.ElementRegistry.get(id)` -- UI5 1.67+ (registry API)
+2. **Tier 2**: `sap.ui.require('sap/ui/core/ElementRegistry').get(id)` -- UI5 1.67+ (registry API)
 3. **Tier 3**: `sap.ui.getCore().byId(id)` -- all UI5 versions (legacy, deprecated in 2.x)
 
 Each tier is tried in order. The first non-null result wins. This ensures Praman works across UI5 1.52 through 2.x.
